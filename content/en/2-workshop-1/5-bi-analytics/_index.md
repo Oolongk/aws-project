@@ -51,11 +51,15 @@ Amazon Athena allows direct reading of raw data on S3 without operating a server
    SELECT * FROM youtube_comments LIMIT 10;
    ```
 
+![Athena Query Results on YouTube Comments](/aws-project/images/youtube/4-Xu-ly-AI/Athena-Query-Results.png)
+
+> **Query Performance Note:** Execution completed in only **442 ms** scanning just **3.60 KB** of data, highlighting the exceptional cost efficiency of time-partitioned Data Lakes paired with Serverless Schema-on-Read SQL.
+
 ---
 
 ### Step 2: Build Normalized View
 
-Instead of exposing the raw table (`youtube_comments_raw`) to QuickSight, we will create a **View**. This layer renames columns to be business-user-friendly and filters out error records (if any) to conserve SPICE capacity.
+Instead of exposing the raw table (`youtube_comments`) to QuickSight, we will create a **View**. This layer renames columns to be business-user-friendly and filters out unclassified records to conserve SPICE capacity.
 
 In the Athena Editor tab, run the following SQL command:
 
@@ -66,7 +70,7 @@ SELECT
     UPPER(language) AS source_language,
     vietnamese_text AS translated_summary,
     UPPER(sentiment) AS sentiment_label
-FROM youtube_comments_raw
+FROM sentiment_db.youtube_comments
 WHERE sentiment IS NOT NULL 
   AND sentiment != 'UNKNOWN'
   AND sentiment != 'UNDEFINED';
@@ -77,16 +81,16 @@ Now, QuickSight will only work with this clean `vw_youtube_sentiment` View.
 
 ### Step 3: Grant S3 Access to QuickSight
 
-This is an important security configuration step. QuickSight's 2026 Security interface requires administrators to explicitly grant Write permissions to the Athena Workgroup to prevent `AccessDenied` errors when loading charts.
+This is an important security configuration step. QuickSight requires administrators to explicitly grant Write permissions to the Athena Workgroup to prevent `AccessDenied` errors when loading charts.
 
 1. Access the **QuickSight** service. *(Register a Standard/Enterprise account if this is your first time accessing it.)*
 2. On the main interface, click the Avatar icon (top right corner) -> Select **Manage QuickSight**.
-3. In the left navigation menu, select **AWS Resources**.
-5. Configure access permissions (IAM Policies):
+3. In the left navigation menu, select **Security & permissions** (or **AWS Resources**).
+4. Configure access permissions (IAM Policies):
    - Check **Amazon Athena**. Click *Next* on the popup that appears.
    - Check **Amazon S3**. A list of Buckets will appear.
    - **IMPORTANT STEP:** Find and check your Data Lake Bucket to grant Read permission. You must also check the **Write permission for Athena Workgroup** box in the adjacent column so QuickSight has permission to write query result logs.
-6. Click **Save**.
+5. Click **Save** (or **Update**).
 ![QuickSight](/aws-project/images/youtube/4-Xu-ly-AI/Quicksight-1.png)
 ![QuickSight](/aws-project/images/youtube/4-Xu-ly-AI/Quicksight-2.png)
 ![QuickSight](/aws-project/images/youtube/4-Xu-ly-AI/Quicksight-3.png)
@@ -105,30 +109,34 @@ SPICE (Super-fast, Parallel, In-memory Calculation Engine) is QuickSight's cache
 4. In the schema selection panel:
    - **Catalog:** `AwsDataCatalog`
    - **Database:** `sentiment_db`
-   - **Table:** `youtube_comments`
+   - **Table:** Select View `vw_youtube_sentiment`
    - Click **Select**.
 5. Select **Import to SPICE for quicker analytics** -> Click **Visualize**.
 
 ---
 
-### Step 5: Build BI Dashboard
+### Step 5: Build Comprehensive BI Dashboard
 
-On the Analysis screen, set up the core charts (Visuals) to monitor data quality:
+Below is the complete QuickSight BI Dashboard constructed directly from the live pipeline data:
 
-1. **Sentiment Distribution Overview (Pie Chart):**
-   - *Purpose:* Shows the percentage of opinion streams (Positive, Negative, Neutral).
-   - *Configuration:* Drag the `sentiment` field to **Group/Color**. Drag the `comment_id` field to **Value** (applies Count function by default).
-![Dashboard](/aws-project/images/youtube/4-Xu-ly-AI/Quicksight-Dashboard-1.png)
+![Comprehensive Sentiment Analysis Dashboard on Amazon QuickSight](/aws-project/images/youtube/Quicksight-Dashboard-Full.png)
 
-2. **Data Verification Table:**
-   - *Purpose:* Lists text details to verify the accuracy of the Claude 3.5 model.
-   - *Configuration:* Drag and drop the `vietnamese_text`, `sentiment`, `author`, `published_at`, `original_text`, `language` columns to **Group by**.
-![Dashboard](/aws-project/images/youtube/4-Xu-ly-AI/Quicksight-Dashboard-3.png)
+On the Analysis screen, we configure 3 core visuals:
 
-3. **Language Classification (Donut Chart):**
-   - *Purpose:* Monitors the language diversity of the raw dataset scraped from YouTube.
-   - *Configuration:* Drag `language` to **Group/Color**, `video_id` to **Value**.
-![Dashboard](/aws-project/images/youtube/4-Xu-ly-AI/Quicksight-Dashboard-4.png)
+1. **Sentiment Distribution Overview (Donut Chart):**
+   - *Purpose:* Visual breakdown of POSITIVE, NEGATIVE, and NEUTRAL community responses.
+   - *Configuration:* Drag `sentiment_label` to **Group/Color**, `comment_id` to **Value** (Count).
+![Dashboard Sentiment](/aws-project/images/youtube/4-Xu-ly-AI/Quicksight-Dashboard-1.png)
+
+2. **Language Classification (Donut Chart):**
+   - *Purpose:* Real-time monitoring of language diversity across crawled YouTube videos (VI, EN, ID, TL).
+   - *Configuration:* Drag `source_language` to **Group/Color**, `comment_id` to **Value**.
+![Dashboard Language](/aws-project/images/youtube/4-Xu-ly-AI/Quicksight-Dashboard-4.png)
+
+3. **Detailed Audit Table (Table):**
+   - *Purpose:* Granular verification table presenting original comment text, translated summaries, and AI-assigned sentiment classifications.
+   - *Configuration:* Drag and drop `translated_summary`, `source_language`, `sentiment_label`, and `comment_id` into the Table columns.
+![Detailed Audit Table](/aws-project/images/youtube/4-Xu-ly-AI/Quicksight-Dashboard-3.png)
 
 ---
 

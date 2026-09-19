@@ -30,40 +30,121 @@ Bên cạnh đó, chúng ta cũng cần "đánh thức" mô hình Claude 3 trên
 
 ## 2. Tạo IAM Role cho Ingestor Lambda (Thợ mỏ)
 
-Hàm Ingestor làm nhiệm vụ cào dữ liệu thô và ghi vào Data Lake (S3), đồng thời đánh dấu vào DynamoDB.
+Hàm Ingestor làm nhiệm vụ cào dữ liệu thô và ghi vào Data Lake (S3), đồng thời kiểm tra trạng thái và chống trùng lặp vào DynamoDB. 
+
+Để tuân thủ tuyệt đối nguyên tắc **Least Privilege (Đặc quyền tối thiểu)** theo chuẩn AWS Well-Architected Framework, chúng ta không dùng các quyền `*FullAccess` mà chỉ cấp chính xác các Action và Resource cần thiết.
 
 1. Truy cập **AWS IAM** -> Chọn **Roles** ở menu bên trái -> Nhấp **Create role**.
 2. **Trusted entity type:** Chọn **AWS service**.
 3. **Use case:** Chọn **Lambda** -> Nhấp **Next**.
-![Tạo IAM role](/aws-project/images/youtube/2-Chuan-bi/IAM-1.png)
-4. Ở ô tìm kiếm (Permissions policies), tìm và **tích chọn 3 quyền** sau:
-   * `AmazonS3FullAccess`
-   * `AmazonDynamoDBFullAccess`
-   * `AWSLambdaBasicExecutionRole` (Quyền bắt buộc để ghi log hoạt động).
-   * `AmazonSQSFullAccess` 
-5. Nhấp **Next** -> Đặt tên Role là `IngestorRole` -> Nhấp **Create role**.
-![Tạo IAM role](/aws-project/images/youtube/2-Chuan-bi/IAM-2.png)
-![Tạo IAM role](/aws-project/images/youtube/2-Chuan-bi/IAM-3.png)
-![Tạo IAM role](/aws-project/images/youtube/2-Chuan-bi/IAM-3-1.png)
-   
+![Tạo IngestorRole](/aws-project/images/youtube/2-Chuan-bi/IAM-IngestorRole-Create.png)
+
+4. Tại bước **Add permissions**, thay vì chọn Managed Policy chung chung, hãy chọn **Create inline policy** (hoặc tạo Policy riêng) và dán đoạn JSON phân quyền chặt chẽ sau:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CloudWatchLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:*:*:*"
+    },
+    {
+      "Sid": "DynamoDBReadWrite",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:Query"
+      ],
+      "Resource": "arn:aws:dynamodb:*:*:table/Youtube*"
+    },
+    {
+      "Sid": "S3LakeWrite",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::social-sentiment-datalake-*/*"
+    },
+    {
+      "Sid": "SQSReadWrite",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:SendMessage"
+      ],
+      "Resource": "arn:aws:sqs:*:*:YoutubeVideoQueue"
+    }
+  ]
+}
+```
+
+5. Đặt tên Policy là `IngestorRolePolicy`.
+6. Nhấp **Next** -> Đặt tên Role là **`IngestorRole`** -> Nhấp **Create role**.
+
+![Tóm tắt quyền IngestorRole Least Privilege](/aws-project/images/youtube/2-Chuan-bi/IAM-IngestorRole-Summary.png)
 
 ---
 
 ## 3. Tạo IAM Role cho Transformer Lambda (Trái tim AI)
 
-Hàm này cần sức mạnh lớn hơn để gọi AI và kích hoạt Data Catalog của Athena.
+Hàm Transformer cần quyền đọc dữ liệu thô từ S3, gọi mô hình AI để phân tích cảm xúc, và ghi tệp JSON đã được dán nhãn trở lại phân vùng `processed_data/` trên S3.
 
-1. Lặp lại các bước tạo Role như phần trên (AWS service -> Lambda).
-2. Ở ô tìm kiếm, tìm và **tích chọn 4 quyền** sau:
-   * `AmazonS3FullAccess` 
-   * `AmazonBedrockFullAccess`
-   * `AmazonAthenaFullAccess`
-   * `AWSLambdaBasicExecutionRole`
-3. Nhấp **Next** -> Đặt tên Role là `TransformerRole` -> Nhấp **Create role**.
-![Tạo IAM role](/aws-project/images/youtube/2-Chuan-bi/IAM-4.png)
-![Tạo IAM role](/aws-project/images/youtube/2-Chuan-bi/IAM-5.png)
+1. Lặp lại các bước tạo Role (AWS service -> Lambda).
+2. Tại bước **Add permissions**, chọn **Create inline policy** và dán đoạn mã chính sách Least Privilege sau:
 
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CloudWatchLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:*:*:*"
+    },
+    {
+      "Sid": "BedrockInvoke",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel"
+      ],
+      "Resource": "arn:aws:bedrock:*::foundation-model/*"
+    },
+    {
+      "Sid": "S3LakeReadAndWrite",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::social-sentiment-datalake-*/*"
+    }
+  ]
+}
+```
 
-![Tạo IAM Role thành công](/aws-project/images/youtube/2-Chuan-bi/IAM-6.png)
+![Cấu hình quyền TransformerRole Least Privilege](/aws-project/images/youtube/2-Chuan-bi/IAM-TransformerRole-LeastPrivilege.png)
 
-**💡 Mẹo bảo mật (Security Best Practice):** Trong môi trường Production của doanh nghiệp, chúng ta sẽ không dùng các quyền `*FullAccess` mà sẽ viết các *Inline Policy* giới hạn quyền truy cập vào đúng một Bucket S3 cụ thể. Tuy nhiên, trong khuôn khổ bài thực hành xây dựng Data Pipeline này, việc dùng Managed Policies sẽ giúp bạn tránh các lỗi "Access Denied" không đáng có.
+3. Đặt tên Policy là `TransformerRolePolicy`.
+4. Nhấp **Next** -> Đặt tên Role là **`TransformerRole`** -> Nhấp **Create role**.
+
+![Tóm tắt quyền TransformerRole](/aws-project/images/youtube/2-Chuan-bi/IAM-TransformerRole-Summary.png)
+
+> **💡 Điểm cốt lõi về Bảo mật Cloud (Security Pillar):**
+> 1. **Phạm vi tài nguyên thu hẹp (Resource Scoping):** Lambda chỉ được phép đọc/ghi vào các bucket có tiền tố `social-sentiment-datalake-*` và bảng `Youtube*`, không thể can thiệp sang bất kỳ tài nguyên S3 hay DynamoDB nào khác trong tài khoản.
+> 2. **Giới hạn hành động (Action Limiting):** Thay vì quyền `*` (FullAccess), mỗi dịch vụ chỉ được cấp đúng những API cụ thể cần dùng (`s3:GetObject`, `s3:PutObject`, `dynamodb:PutItem`, v.v.), giúp triệt tiêu hoàn toàn rủi ro bảo mật.

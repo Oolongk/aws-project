@@ -32,16 +32,69 @@ This Lambda function is the "brain" of the system. It will automatically trigger
 3. Click **Create function**.
 ![Grant Lambda permissions](/aws-project/images/IoTSentinel/2-trien-khai/lambda_create.png?featherlight=false&width=90pc)
 
-**Step B: Grant Permissions**
-For Lambda to read from SQS, write to DynamoDB, and send messages via SNS, you need to grant it permissions:
-1. Go to the **Configuration** tab > **Permissions** > Click the **Role** name to open the IAM interface.
-![Grant Lambda permissions](/aws-project/images/IoTSentinel/2-trien-khai/lambda_iam_1.png?featherlight=false&width=90pc)
+**Step B: Grant Least-Privilege Permissions to Lambda (AWS Security Standard)**
 
-2. Click **Add permissions** > **Attach policies**.
-![Grant Lambda permissions](/aws-project/images/IoTSentinel/2-trien-khai/lambda_iam_2.png?featherlight=false&width=90pc)
+To allow Lambda to consume records from SQS, write tracking metrics to DynamoDB, and publish alerts via SNS without violating security best practices, we configure an **Inline Policy** strictly scoped according to the **Principle of Least Privilege**:
 
-3. Find and add the permissions: `AmazonSQSFullAccess`, `AmazonDynamoDBFullAccess`, `AmazonSNSFullAccess`.
-![Grant Lambda permissions](/aws-project/images/IoTSentinel/2-trien-khai/lambda_iam_3.png?featherlight=false&width=90pc)
+1. Go to the **Configuration** tab > **Permissions** > Click the **Execution role** name to open the IAM Role interface.
+![Lambda Execution Role Configuration](/aws-project/images/IoTSentinel/2-trien-khai/lambda_role_config.png?featherlight=false&width=90pc)
+
+2. Click **Add permissions** > Select **Create inline policy**.
+3. Switch to the **JSON** tab, clear the default template, and paste the scoped policy configuration below:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "SQSReadAndConsumeMessages",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes"
+      ],
+      "Resource": "arn:aws:sqs:ap-southeast-1:YOUR_ACCOUNT_ID:IoT_Fleet_Queue"
+    },
+    {
+      "Sid": "DynamoDBWriteFleetData",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:PutItem"
+      ],
+      "Resource": "arn:aws:dynamodb:ap-southeast-1:YOUR_ACCOUNT_ID:table/IoT_Fleet_Data"
+    },
+    {
+      "Sid": "SNSPublishAlerts",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish"
+      ],
+      "Resource": "arn:aws:sns:ap-southeast-1:YOUR_ACCOUNT_ID:*"
+    },
+    {
+      "Sid": "CloudWatchLambdaLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:*:*:log-group:/aws/lambda/IoT_Process_Data:*"
+    }
+  ]
+}
+```
+
+![Compose Inline Policy JSON](/aws-project/images/IoTSentinel/2-trien-khai/lambda_role_inline_json.png?featherlight=false&width=90pc)
+
+4. Click **Next**, enter **Policy name**: `IoT_Process_Data_LeastPrivilege`, and click **Create policy**.
+![Name and Create Inline Policy](/aws-project/images/IoTSentinel/2-trien-khai/lambda_role_name_policy.png?featherlight=false&width=90pc)
+
+5. Upon creation, your Role is secured with just two tightly scoped policies: `AWSLambdaBasicExecutionRole` and the inline `IoT_Process_Data_LeastPrivilege`, removing any need for overly permissive `*FullAccess` policies.
+![Least-Privilege Lambda Role Summary](/aws-project/images/IoTSentinel/2-trien-khai/lambda_role_summary_least_privilege.png?featherlight=false&width=90pc)
+
+> **Enterprise Security Best Practice:** Relying on broad managed policies like `AmazonSQSFullAccess`, `AmazonDynamoDBFullAccess`, and `AmazonSNSFullAccess` is an anti-pattern that violates cloud security governance. Scoping actions strictly to `IoT_Fleet_Queue`, `IoT_Fleet_Data`, and alert topics isolates risks and aligns with the **AWS Well-Architected Security Pillar**.
 
 **Step C: Write the Processing Code**
 Return to the **Code** tab of Lambda and paste the following code (replace `YOUR_SNS_TOPIC_ARN` with the ARN you copied in lesson 2.1):

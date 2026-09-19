@@ -31,4 +31,4 @@ Bấm vào Bucket vừa tạo, sau đó bấm nút **Create folder** để tạo
 2. **`processed_data`**: Vùng chứa dữ liệu đã làm sạch và được AI gắn nhãn cảm xúc (Silver Layer).
 3. **`athena_results`**: Thư mục kỹ thuật bắt buộc để lưu file log mỗi khi AWS Athena chạy lệnh truy vấn.
 
-![Cấu trúc thư mục S3](/aws-project/images/youtube/2-Chuan-bi/S3-3.png)
+![Cấu trúc 3 thư mục Data Lake trên S3 thực tế](/aws-project/images/youtube/2-Chuan-bi/S3-DataLake-Folders.png)

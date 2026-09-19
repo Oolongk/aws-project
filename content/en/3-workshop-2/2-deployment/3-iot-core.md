@@ -24,11 +24,55 @@ In AWS IoT Core, each truck is treated as a "Thing". We will create an identity 
 
 ![Download IoT Certificates](/aws-project/images/IoTSentinel/2-trien-khai/iot_certs.png?featherlight=false&width=90pc)
 
-3. Click **Done**. (Skip the Attach Policy section for now, we will use the default Policy).
+3. Click **Done**.
 
 ---
 
-#### 2. Configure IoT Rule (Data Routing)
+#### 2. Create AWS IoT Policy & Attach to Certificate
+
+> **Mandatory AWS IoT Security Rule:** In AWS IoT Core, generating an X.509 Certificate and Private Key only fulfills **Authentication (verifying the fleet's identity)**. For the fleet to connect to the broker and publish sensor metrics to `telemetry/trucks`, the Certificate **must be explicitly attached to an AWS IoT Policy**. Without this policy, the IoT Core broker will reject incoming MQTT connections immediately (`Connection Refused: Not Authorized`).
+
+**Step 2.1: Create AWS IoT Policy**
+1. In the left navigation pane of **IoT Core**, expand **Security** > select **Policies**.
+2. Click the orange **Create policy** button.
+3. In **Policy name**, enter `Vaccine_Truck_IoT_Policy`.
+4. Under **Policy document**, toggle to **JSON** mode and paste the least-privilege policy:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "iot:Connect",
+      "Resource": "arn:aws:iot:ap-southeast-1:YOUR_ACCOUNT_ID:client/truck_*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "iot:Publish",
+      "Resource": "arn:aws:iot:ap-southeast-1:YOUR_ACCOUNT_ID:topic/telemetry/trucks"
+    }
+  ]
+}
+```
+
+![Create AWS IoT Policy for Fleet](/aws-project/images/IoTSentinel/2-trien-khai/iot_policy_create.png?featherlight=false&width=90pc)
+
+5. Click **Create** to save the policy. It will now appear in your active policies list:
+![AWS IoT Policy List](/aws-project/images/IoTSentinel/2-trien-khai/iot_policy_list.png?featherlight=false&width=90pc)
+
+**Step 2.2: Attach Policy to Truck Certificate**
+1. In the left navigation pane, go to **Security** > select **Certificates**.
+2. Click the certificate ID corresponding to your `Vaccine_Truck_Fleet`.
+3. Switch to the **Policies** tab and click **Attach policies** in the upper right.
+4. Select `Vaccine_Truck_IoT_Policy` and click **Attach policies**.
+5. The Certificate details page confirms that authorization is active:
+
+![Successfully Attached IoT Policy to Certificate](/aws-project/images/IoTSentinel/2-trien-khai/iot_cert_attach_policy.png?featherlight=false&width=90pc)
+
+---
+
+#### 3. Configure IoT Rule (Data Routing)
 This Rule will automatically capture messages sent to the `telemetry/trucks` Topic and push them directly into the SQS queue created in lesson 2.2.
 
 1. Go to the **Message routing** menu > **Rules** > Click **Create rule**.
@@ -52,7 +96,7 @@ This Rule will automatically capture messages sent to the `telemetry/trucks` Top
 
 ---
 
-#### 3. Get the Connection Endpoint
+#### 4. Get the Connection Endpoint
 
 For the truck simulator software to know "where" AWS is to send data, you need to retrieve the unique **Endpoint** address of your account. In the new UI, this information has been moved to the Domain Configuration section.
 

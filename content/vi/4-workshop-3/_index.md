@@ -29,6 +29,28 @@ Hệ thống được thiết kế theo mô hình **Event-Driven Architecture** 
 
 ---
 
+## Ước tính Chi phí Vận hành (FinOps & Cost Estimation)
+
+Dự án Clickstream AI Data Lakehouse kết hợp giữa luồng streaming và trí tuệ nhân tạo (Machine Learning/AutoML). Toàn bộ hệ thống được xây dựng theo kiến trúc Serverless Event-Driven và áp dụng triệt để chiến lược **FinOps** giúp tối ưu hóa chi phí:
+
+| Dịch vụ AWS | Cấu hình & Quy mô sử dụng | Bậc miễn phí (AWS Free Tier) | Chi phí ước tính (Tháng) |
+| :--- | :--- | :--- | :--- |
+| **Amazon Kinesis Data Firehose** | Tiếp nhận luồng clickstream, convert trực tiếp JSON sang Parquet (~100 MB) | $0.029/GB ingested + $0.018/GB data format conversion | **<$0.02 USD** |
+| **Amazon S3** | Data Lake chứa Parquet data, Glue metadata và dataset tương tác người dùng | 5 GB Standard Storage, 20,000 GET, 2,000 PUT | **$0.00 USD** |
+| **AWS Glue Data Catalog & Crawler** | Crawler tự động trích xuất schema phân vùng Parquet (chạy 1-2 lần, 2 DPU) | 1 triệu metadata requests miễn phí; Crawler tính $0.44/DPU-giờ | **~$0.03 – $0.05 USD** |
+| **AWS Step Functions** | Điều phối toàn bộ State Machine: Crawler $\rightarrow$ Lambda $\rightarrow$ Athena $\rightarrow$ SNS | 4,000 state transitions miễn phí vĩnh viễn mỗi tháng | **$0.00 USD** |
+| **AWS Lambda** | Trigger Athena query, kiểm tra trạng thái và xuất file tương tác (Interactions CSV) | 1,000,000 requests & 400,000 GB-giây/tháng miễn phí | **$0.00 USD** |
+| **Amazon Athena** | Truy vấn CTAS chuẩn hóa dữ liệu AI, quét trực tiếp trên file Parquet Snappy | $5.00 / 1 TB dữ liệu quét (quét < 100 MB cho toàn bộ lab) | **<$0.01 USD** |
+| **Amazon Personalize** | Huấn luyện mô hình Recommender System (User-Personalization) & tạo Campaign | **Miễn phí 2 tháng đầu**: 100 giờ huấn luyện + 20,000 TPS-giờ/tháng | **$0.00 USD** |
+| **Amazon SNS** | Gửi email thông báo khi Step Functions hoàn thành toàn bộ workflow | 1,000 email notifications/tháng miễn phí vĩnh viễn | **$0.00 USD** |
+| **TỔNG CỘNG** | **Hệ thống AI Data Lakehouse xử lý streaming và huấn luyện mô hình** | | **~$0.05 – $0.10 USD / tháng** |
+
+> [!TIP]
+> **Điểm sáng FinOps – Chiến lược "Hit-and-Run" cho Amazon Personalize:**
+> Amazon Personalize cung cấp 2 tháng trải nghiệm miễn phí hào phóng, tuy nhiên Campaign (Serving Endpoint) có tính phí duy trì theo giờ nếu để chạy liên tục sau khi hoàn thành thử nghiệm. Dự án áp dụng quy tắc **Hit-and-Run**: Sau khi huấn luyện mô hình, kiểm tra gợi ý (GetRecommendations) và đánh giá độ chính xác (Offline Metrics), chúng ta tiến hành xóa Campaign hoặc thiết lập kịch bản tự động dọn dẹp. Kết hợp cùng việc **Kinesis Firehose nén Parquet on-the-fly** (giảm 80% dung lượng S3 và phí quét Athena), toàn bộ hệ thống thực hành Big Data & AI chỉ tiêu tốn chưa đến **$0.10 USD**!
+
+---
+
 ## Nội dung
 
 {{% children %}}

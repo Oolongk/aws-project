@@ -29,7 +29,7 @@ Dự án được thiết kế theo chuẩn Enterprise Architecture, phân tách
 * **Kết quả:** Kéo dữ liệu trận đấu chuyên nghiệp về dưới định dạng `JSON` và lưu thẳng vào **Amazon S3 (Raw Zone)**. Dữ liệu được gom nhóm (Partition) theo chuẩn `dt=YYYY-MM-DD` ngay từ đầu.
 
 **2. Tầng Xử lý (Processing / ETL Layer)**
-* **Hành động:** Việc có file mới thả vào S3 sẽ giật chuông báo động (S3 Event Notification), tự động đánh thức **AWS Glue (PySpark)** dậy làm việc.
+* **Hành động:** Khi file JSON mới hạ cánh xuống S3 Raw Zone (`s3:ObjectCreated:*`), S3 sẽ phát sinh sự kiện và chuyển tiếp tới **Amazon EventBridge**. Một **EventBridge Rule** được cấu hình để bắt sự kiện này và tự động kích hoạt **AWS Glue Job (PySpark)** thực thi. Đây là mô hình Event-Driven Decoupled chuẩn của AWS, giúp phân tách hoàn toàn giữa tầng lưu trữ (S3) và tầng tính toán (Glue).
 * **Kết quả:** Glue Job sẽ đọc JSON, làm phẳng (Flatten) mảng dữ liệu 10 người chơi phức tạp thành dạng bảng, sau đó ghi ra **Amazon S3 (Processed Zone)** dưới định dạng `Parquet` siêu nén bằng thuật toán Snappy.
 
 **3. Tầng Phân tích (Analytics Layer)**
@@ -40,6 +40,29 @@ Dự án được thiết kế theo chuẩn Enterprise Architecture, phân tách
 * **Hành động:** AWS Glue (từ lớp Processing) sau khi xử lý xong sẽ tính toán sẵn các chỉ số Aggregation (Winrate, Pickrate) và Upsert thẳng vào cơ sở dữ liệu siêu tốc **Amazon DynamoDB**.
 * **Phục vụ UI:** Khi người dùng truy cập trang Web tĩnh (lưu trữ trên S3 Static Hosting), Web sẽ gọi HTTP API Gateway $\rightarrow$ Lambda Backend $\rightarrow$ Đọc DynamoDB và trả về kết quả (độ trễ dưới 100ms).
 * **Tuyệt chiêu FinOps:** Các dữ liệu tĩnh như hình ảnh, tên trang bị, mô tả kỹ năng sẽ KHÔNG lưu trong Data Lake để đỡ tốn tiền. Frontend sẽ gọi API trực tiếp sang thư viện của game để lấy (Direct Fetch).
+
+![Dota 2 Meta Analytics Live Dashboard](/aws-project/images/dota2/5-api-and-ui/dota2-live-dashboard-demo-1.png?featherlight=false&width=90pc)
+
+---
+
+## Ước tính Chi phí Vận hành (FinOps & Cost Estimation)
+
+Áp dụng triệt để nguyên lý **FinOps** và mô hình **Serverless Event-Driven**, toàn bộ hệ thống chỉ tiêu tốn tài nguyên khi có dữ liệu mới phát sinh (Pay-as-you-go). Dưới đây là bảng phân bổ chi phí chi tiết cho hệ thống xử lý dữ liệu hàng ngày:
+
+| Dịch vụ AWS | Cấu hình & Quy mô sử dụng | Bậc miễn phí (AWS Free Tier) | Chi phí ước tính (Tháng) |
+| :--- | :--- | :--- | :--- |
+| **Amazon S3** | Raw Zone (JSON) + Processed Zone (Parquet) + Static Web (~500 MB) | 5 GB Standard Storage, 20,000 GET, 2,000 PUT | **$0.00 USD** |
+| **AWS Lambda** | Ingestion cào dữ liệu (1 lần/ngày) + Backend API `/metrics` | 1,000,000 requests & 400,000 GB-giây/tháng | **$0.00 USD** |
+| **Amazon EventBridge** | EventBridge Schedule (Cron 2AM) + Rule lắng nghe sự kiện S3 | Toàn bộ sự kiện nội bộ AWS Default Bus miễn phí | **$0.00 USD** |
+| **AWS Glue (PySpark)** | Glue 4.0 Spark Job, 2 Workers (G.1X), chạy 2 phút/ngày (~1.5 DPU-hours/tháng) | Không có Free Tier cho Glue ETL | **~$0.66 – $0.88 USD** |
+| **Amazon DynamoDB** | Chế độ On-Demand (Pay-per-request), lưu ~3,700 items metrics | 25 GB Storage & 25 WCU/RCU miễn phí vĩnh viễn | **$0.00 USD** |
+| **Amazon Athena** | Truy vấn SQL ad-hoc có Partition Projection (quét < 500 MB/tháng) | $5.00 / 1 TB dữ liệu quét | **<$0.01 USD** |
+| **Amazon API Gateway** | HTTP API v2 phục vụ truy vấn metrics từ Web UI | 1,000,000 calls/tháng miễn phí (12 tháng đầu) | **$0.00 USD** |
+| **Data Transfer (DTO)** | Direct Fetch ảnh từ Steam CDN, chỉ truyền tải JSON API | 100 GB Data Transfer Out miễn phí/tháng | **$0.00 USD** |
+| **TỔNG CỘNG** | **Toàn bộ Data Pipeline hoạt động tự động hàng ngày** | | **~$0.80 – $1.00 USD / tháng** |
+
+> [!TIP]
+> **Điểm sáng FinOps:** Nếu so sánh với kiến trúc truyền thống sử dụng máy chủ ảo chạy liên tục (EC2 $t3.medium$ + RDS PostgreSQL + Managed Airflow tiêu tốn từ **$80 – $150 USD/tháng**), kiến trúc **Serverless Data Lakehouse** trong dự án này giúp tiết kiệm hơn **99% chi phí**, đưa bài toán Big Data về mức ngân sách học tập và thử nghiệm tiệm cận 0 đồng!
 
 ---
 

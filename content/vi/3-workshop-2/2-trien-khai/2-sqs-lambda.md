@@ -32,16 +32,69 @@ Hàm Lambda này là "bộ não" của hệ thống. Nó sẽ tự động kích
 3. Nhấn **Create function**.
 ![Cấp quyền cho Lambda](/aws-project/images/IoTSentinel/2-trien-khai/lambda_create.png?featherlight=false&width=90pc)
 
-**Bước B: Cấp quyền (Permissions)**
-Để Lambda có thể đọc SQS, ghi vào DynamoDB và gửi tin qua SNS, bạn cần cấp quyền cho nó:
-1. Vào tab **Configuration** > **Permissions** > Nhấn vào tên **Role** để mở giao diện IAM.
-![Cấp quyền cho Lambda](/aws-project/images/IoTSentinel/2-trien-khai/lambda_iam_1.png?featherlight=false&width=90pc)
+**Bước B: Cấp quyền Least-Privilege cho Lambda (Chuẩn AWS Security)**
 
-2. Nhấn **Add permissions** > **Attach policies**.
-![Cấp quyền cho Lambda](/aws-project/images/IoTSentinel/2-trien-khai/lambda_iam_2.png?featherlight=false&width=90pc)
+Để Lambda có thể đọc dữ liệu từ SQS, ghi vào DynamoDB và gửi tin cảnh báo qua SNS mà không vi phạm nguyên tắc bảo mật đám mây, chúng ta sẽ thiết lập một **Inline Policy** giới hạn phạm vi truy cập chính xác theo mô hình **Least Privilege**:
 
-3. Tìm và thêm các quyền: `AmazonSQSFullAccess`, `AmazonDynamoDBFullAccess`, `AmazonSNSFullAccess`.
-![Cấp quyền cho Lambda](/aws-project/images/IoTSentinel/2-trien-khai/lambda_iam_3.png?featherlight=false&width=90pc)
+1. Vào tab **Configuration** > **Permissions** > Bấm vào tên **Execution role** để mở giao diện quản lý IAM Role.
+![Cấu hình Execution role Lambda](/aws-project/images/IoTSentinel/2-trien-khai/lambda_role_config.png?featherlight=false&width=90pc)
+
+2. Nhấn **Add permissions** > Chọn **Create inline policy**.
+3. Chọn tab **JSON**, xóa nội dung mặc định và dán đoạn chính sách phân quyền giới hạn chuẩn bên dưới:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "SQSReadAndConsumeMessages",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes"
+      ],
+      "Resource": "arn:aws:sqs:ap-southeast-1:YOUR_ACCOUNT_ID:IoT_Fleet_Queue"
+    },
+    {
+      "Sid": "DynamoDBWriteFleetData",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:PutItem"
+      ],
+      "Resource": "arn:aws:dynamodb:ap-southeast-1:YOUR_ACCOUNT_ID:table/IoT_Fleet_Data"
+    },
+    {
+      "Sid": "SNSPublishAlerts",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish"
+      ],
+      "Resource": "arn:aws:sns:ap-southeast-1:YOUR_ACCOUNT_ID:*"
+    },
+    {
+      "Sid": "CloudWatchLambdaLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:*:*:log-group:/aws/lambda/IoT_Process_Data:*"
+    }
+  ]
+}
+```
+
+![Soạn thảo Inline Policy JSON cho Lambda](/aws-project/images/IoTSentinel/2-trien-khai/lambda_role_inline_json.png?featherlight=false&width=90pc)
+
+4. Bấm **Next**, đặt **Policy name**: `IoT_Process_Data_LeastPrivilege` và nhấn nút **Create policy**.
+![Đặt tên Policy Least-Privilege](/aws-project/images/IoTSentinel/2-trien-khai/lambda_role_name_policy.png?featherlight=false&width=90pc)
+
+5. Sau khi tạo xong, Role của bạn chỉ chứa đúng 2 quyền: quyền cơ bản `AWSLambdaBasicExecutionRole` và inline policy `IoT_Process_Data_LeastPrivilege`, hoàn toàn không sử dụng bất kỳ quyền `*FullAccess` nào.
+![IAM Role chuẩn Least-Privilege](/aws-project/images/IoTSentinel/2-trien-khai/lambda_role_summary_least_privilege.png?featherlight=false&width=90pc)
+
+> **Lưu ý bảo mật (Enterprise Best Practice):** Việc sử dụng các chính sách quyền mở rộng như `AmazonSQSFullAccess`, `AmazonDynamoDBFullAccess`, `AmazonSNSFullAccess` là một lỗi vi phạm an ninh đám mây phổ biến trong môi trường thực tế. Bằng việc cô lập đúng các tài nguyên `IoT_Fleet_Queue`, `IoT_Fleet_Data` và topic cảnh báo, hệ thống đảm bảo tuân thủ nghiêm ngặt tiêu chuẩn **AWS Well-Architected Security Pillar**.
 
 
 

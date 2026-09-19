@@ -24,11 +24,55 @@ Trong AWS IoT Core, mỗi xe tải được coi là một "Thing". Chúng ta s�
 
 ![Tải chứng chỉ IoT](/aws-project/images/IoTSentinel/2-trien-khai/iot_certs.png?featherlight=false&width=90pc)
 
-3. Nhấn **Done**. (Tạm thời bỏ qua phần Attach Policy, chúng ta sẽ dùng Policy mặc định).
+3. Nhấn **Done**.
 
 ---
 
-#### 2. Cấu hình IoT Rule (Định tuyến dữ liệu)
+#### 2. Tạo AWS IoT Policy & Đính kèm (Attach) vào Certificate
+
+> **Nguyên lý bảo mật AWS IoT (Bắt buộc):** Trong AWS IoT Core, việc có Certificate (X.509) và Private Key mới chỉ đáp ứng khâu **Xác thực (Authentication - định danh xe tải)**. Để xe tải được phép kết nối mạng (Connect) và bắn dữ liệu nhiệt độ lên topic `telemetry/trucks` (Publish), chứng chỉ này **bắt buộc phải được gắn một AWS IoT Policy** cấp quyền rõ ràng. Nếu không có Policy, Broker IoT Core sẽ từ chối kết nối ngay lập tức (`Connection Refused: Not Authorized`).
+
+**Bước 2.1: Khởi tạo AWS IoT Policy**
+1. Tại menu bên trái của **IoT Core**, mở rộng mục **Security** > chọn **Policies**.
+2. Bấm nút màu cam **Create policy**.
+3. Tại ô **Policy name**, đặt tên là `Vaccine_Truck_IoT_Policy`.
+4. Tại khung **Policy document**, chuyển sang chế độ **JSON** và dán chính sách giới hạn quyền tối thiểu sau:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "iot:Connect",
+      "Resource": "arn:aws:iot:ap-southeast-1:YOUR_ACCOUNT_ID:client/truck_*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "iot:Publish",
+      "Resource": "arn:aws:iot:ap-southeast-1:YOUR_ACCOUNT_ID:topic/telemetry/trucks"
+    }
+  ]
+}
+```
+
+![Tạo AWS IoT Policy cho đội xe](/aws-project/images/IoTSentinel/2-trien-khai/iot_policy_create.png?featherlight=false&width=90pc)
+
+5. Bấm **Create** để lưu chính sách. Policy sẽ xuất hiện trong danh mục quản lý:
+![Danh sách AWS IoT Policies](/aws-project/images/IoTSentinel/2-trien-khai/iot_policy_list.png?featherlight=false&width=90pc)
+
+**Bước 2.2: Gắn (Attach) Policy vào Certificate của xe tải**
+1. Tại menu bên trái, vào mục **Security** > chọn **Certificates**.
+2. Bấm vào mã định danh của Certificate bạn vừa tạo cho `Vaccine_Truck_Fleet`.
+3. Chuyển sang tab **Policies**, bấm nút **Attach policies** ở góc bên phải.
+4. Tích chọn vào policy `Vaccine_Truck_IoT_Policy` vừa tạo và bấm **Attach policies**.
+5. Màn hình xác nhận Certificate đã được ủy quyền hợp lệ với chính sách `Vaccine_Truck_IoT_Policy`:
+
+![Đính kèm IoT Policy vào Certificate thành công](/aws-project/images/IoTSentinel/2-trien-khai/iot_cert_attach_policy.png?featherlight=false&width=90pc)
+
+---
+
+#### 3. Cấu hình IoT Rule (Định tuyến dữ liệu)
 Luật (Rule) này sẽ tự động bắt các bản tin gửi lên Topic `telemetry/trucks` và đẩy thẳng vào hàng đợi SQS đã tạo ở bài 2.2.
 
 1. Vào menu **Message routing** > **Rules** > Nhấn **Create rule**.
@@ -52,7 +96,7 @@ Luật (Rule) này sẽ tự động bắt các bản tin gửi lên Topic `tele
 
 ---
 
-#### 3. Lấy Endpoint kết nối
+#### 4. Lấy Endpoint kết nối
 
 Để phần mềm giả lập xe tải biết "nhà" của AWS ở đâu để gửi dữ liệu tới, bạn cần lấy địa chỉ **Endpoint** duy nhất của tài khoản. Ở giao diện mới, thông tin này đã được chuyển vào mục Cấu hình miền.
 

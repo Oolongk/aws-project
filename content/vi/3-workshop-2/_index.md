@@ -25,3 +25,22 @@ Hệ thống được thiết kế theo mô hình **Event-Driven Architecture** 
 * **AWS Lambda:** Chạy code Python serverless để xử lý logic không cần quản lý máy chủ.
 * **Amazon DynamoDB:** NoSQL Database lưu trữ dữ liệu hành trình siêu tốc độ.
 * **Amazon SNS:** Đẩy thông báo khẩn cấp qua Email khi nhiệt độ vượt ngưỡng.
+
+---
+
+## Ước tính Chi phí Vận hành (FinOps & Cost Estimation)
+
+Hệ thống IoT Fleet Sentinel được xây dựng 100% trên nền tảng **Serverless Event-Driven**. Các thiết bị cảm biến chỉ gửi bản tin khi hoạt động, và các dịch vụ chỉ bị tính tiền theo số lượng sự kiện thực tế phát sinh:
+
+| Dịch vụ AWS | Cấu hình & Quy mô sử dụng | Bậc miễn phí (AWS Free Tier) | Chi phí ước tính (Tháng) |
+| :--- | :--- | :--- | :--- |
+| **AWS IoT Core** | Kết nối MQTT, gửi bản tin đo nhiệt độ/định vị (~50,000 messages/tháng) | 2,250,000 messages/tháng miễn phí (12 tháng đầu) | **$0.00 USD** |
+| **AWS IoT Rules Engine** | Lọc dữ liệu vi phạm ngưỡng nhiệt độ (`temperature > 8.0`) | Miễn phí kèm theo IoT Core Rule Actions | **$0.00 USD** |
+| **Amazon SQS** | Hàng đợi đệm tin nhắn cảnh báo dị thường (~5,000 messages/tháng) | 1,000,000 requests/tháng miễn phí vĩnh viễn | **$0.00 USD** |
+| **AWS Lambda** | Xử lý tin nhắn từ SQS, ghi DynamoDB và gọi SNS (~5,000 runs, 128MB) | 1,000,000 requests & 400,000 GB-giây/tháng miễn phí | **$0.00 USD** |
+| **Amazon DynamoDB** | Lưu trữ telemetry và lịch sử cảnh báo vi phạm (< 50 MB) | 25 GB Storage & 25 WCU/RCU miễn phí vĩnh viễn | **$0.00 USD** |
+| **Amazon SNS** | Gửi email cảnh báo khẩn cấp đến người quản trị kho/xe (~500 emails/tháng) | 1,000 email notifications/tháng miễn phí vĩnh viễn | **$0.00 USD** |
+| **TỔNG CỘNG** | **Hệ thống giám sát chuỗi cung ứng lạnh hoạt động 24/7** | | **$0.00 USD / tháng** |
+
+> [!TIP]
+> **Điểm sáng FinOps:** Bằng cách sử dụng **AWS IoT Rules Engine** để sàng lọc dữ liệu ngay tại rìa (Edge filtering), hệ thống chỉ đẩy những sự kiện vi phạm nhiệt độ hoặc định kỳ vào SQS/Lambda. Điều này giúp loại bỏ 90% lượng tính toán không cần thiết, giúp hệ thống vận hành với chi phí **hoàn toàn 0 đồng** trong hạn mức AWS Free Tier!

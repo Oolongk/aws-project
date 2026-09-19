@@ -49,6 +49,8 @@ SQS (Simple Queue Service) acts as a shock absorber. If YouTube returns too many
 6. **Note:** Copy the Queue `URL` for use in the next step.
 ![Create SQS](/aws-project/images/youtube/3-Thu-thap-du-lieu/SQS-3.png)
 
+![Live YoutubeVideoQueue Details and Access Policy](/aws-project/images/youtube/3-Thu-thap-du-lieu/SQS-Queue-Details.png)
+
 ---
 
 ### Step 3: Build Producer Lambda
@@ -59,18 +61,18 @@ This function searches for videos based on a keyword list. To optimize cost and 
 ![Create Producer](/aws-project/images/youtube/3-Thu-thap-du-lieu/Producer_Lambda.png)
 ![Create Producer](/aws-project/images/youtube/3-Thu-thap-du-lieu/Lambda-2.png)
 
-3. Set the **timeout** to give **Producer** enough running time.
-   ![Create Producer](/aws-project/images/youtube/3-Thu-thap-du-lieu/Producer_Lambda-1.png)
+3. Set the **timeout** (1-2 minutes) to give **Producer** enough execution time.
+![Create Producer](/aws-project/images/youtube/3-Thu-thap-du-lieu/Producer_Lambda-1.png)
 ![Create Producer](/aws-project/images/youtube/3-Thu-thap-du-lieu/Producer_Lambda-2.png)
 ![Create Producer](/aws-project/images/youtube/3-Thu-thap-du-lieu/Producer_Lambda-3.png)
-4. Add Environment Variable: `YOUTUBE_API_KEY`.
 
+4. Add Environment Variable: `YOUTUBE_API_KEY`.
 ![Create Producer](/aws-project/images/youtube/3-Thu-thap-du-lieu/Producer_Lambda-4.png)
 ![Create Producer](/aws-project/images/youtube/3-Thu-thap-du-lieu/Producer_Lambda-5.png)
 ![Create Producer](/aws-project/images/youtube/3-Thu-thap-du-lieu/Producer_Lambda-6.png)
 ![Create Producer](/aws-project/images/youtube/3-Thu-thap-du-lieu/Producer_Lambda-7.png)
 
-4. Paste the following code and click **Deploy**:
+5. Paste the code and click **Deploy**:
 
 ```python
 import json
@@ -83,8 +85,8 @@ sqs = boto3.client('sqs')
 dynamodb = boto3.resource('dynamodb')
 blacklist_table = dynamodb.Table('YoutubeVideoBlacklist')
 
-# Replace with your Queue URL from Step 2
-QUEUE_URL = 'https://sqs.<region>.amazonaws.com/<account-id>/YoutubeVideoQueue'
+# Replace with your actual SQS Queue URL from Step 2
+QUEUE_URL = 'https://sqs.ap-southeast-1.amazonaws.com/<your-account-id>/YoutubeVideoQueue'
 
 def get_video_ids_by_keyword(api_key, query, max_results=3):
     encoded_query = urllib.parse.quote(query)
@@ -127,18 +129,20 @@ def lambda_handler(event, context):
 ---
 
 ### Step 4: Build Ingestor Lambda
-This function is automatically triggered (Triggered) every time a message arrives in SQS. It uses **Pagination** to deep-dig comments, while cross-checking with DynamoDB to ensure **duplicate data is never collected**.
+This function is automatically triggered every time a message arrives in SQS. It uses **Pagination** to deep-dig comments, while cross-checking with DynamoDB to ensure **duplicate data is never collected**.
 
-1. Create a new Lambda function: `Ingestor_Lambda`.
+1. Create a new Lambda function: `Ingestor_Lambda` (Python 3.12), attaching `IngestorRole`.
+![Create Ingestor_Lambda with IngestorRole](/aws-project/images/youtube/3-Thu-thap-du-lieu/Ingestor-Lambda-Create.png)
+
 2. In the **Add trigger** section, select source **SQS**, pointing to the `YoutubeVideoQueue` just created.
 ![Add Trigger](/aws-project/images/youtube/3-Thu-thap-du-lieu/Lambda-Ingestor-1.png)
 ![Add Trigger](/aws-project/images/youtube/3-Thu-thap-du-lieu/Lambda-Ingestor-2.png)
 ![Add Trigger](/aws-project/images/youtube/3-Thu-thap-du-lieu/Lambda-Ingestor-3.png)
 
-3. Set the **timeout** to give **Ingestor** enough running time.
+3. Set the **timeout** (3-5 minutes) to give **Ingestor** enough running time.
 ![Timeout](/aws-project/images/youtube/3-Thu-thap-du-lieu/Lambda-Ingestor-1-1.png)
 
-4. Paste the optimized scraping code below:
+4. Paste the scraping code below:
 
 ```python
 import json
@@ -152,7 +156,7 @@ dynamodb = boto3.resource('dynamodb')
 tracker_table = dynamodb.Table('YoutubeCommentsTracker')
 blacklist_table = dynamodb.Table('YoutubeVideoBlacklist')
 
-BUCKET_NAME = 'your-datalake-bucket-name' # Replace with your Bucket name
+BUCKET_NAME = 'social-sentiment-datalake-khanh' # Replace with your Bucket name
 
 def get_comments_for_video(api_key, video_id, target_new_comments=50, max_pages=10):
     new_items = []
@@ -181,7 +185,7 @@ def get_comments_for_video(api_key, video_id, target_new_comments=50, max_pages=
                 comment_id = item['id']
                 db_response = tracker_table.get_item(Key={'comment_id': comment_id})
                 
-                # Only process if comment has never existed in Tracker
+                # Only process if comment has never existed in Tracker (Deduplication)
                 if 'Item' not in db_response:
                     snippet = item['snippet']['topLevelComment']['snippet']
                     new_items.append({
@@ -225,18 +229,23 @@ def lambda_handler(event, context):
     return {'statusCode': 200, 'body': "Consumer processing complete."}
 ```
 
+---
+
 ### Step 5: Configure Test Event and Run System Test
 
-To trigger the system for the first time, we need to create a seed event (Test Event) for the Producer function. Since this function already has a keyword list in the code, this Test Event is purely procedural.
+To trigger the system for the first time, create a test event for the Producer function:
 
 1. Open the **`Producer_Lambda`** function on the AWS Console.
-2. Click the small arrow next to the blue **Test** button (or select the **Test** tab).
-3. Select **Configure test event**.
-4. Fill in the following:
-   - **Event name:** `TestProducer`
-   - **Event JSON:** You can keep the default AWS code, or clear it and leave an empty brace `{}`.
-5. Click **Save**.
-6. Now, take a deep breath and click the blue **Test** button!
+2. Select the **Test** tab $\rightarrow$ Create a test event named `TestProducer`.
+3. Click **Save**.
+4. Click the orange **Test** button to trigger the pipeline!
 
-### Results
-Within a few minutes, the system will automatically scan, push to the queue, deep-dig data and save neatly to the `raw_data/` folder in the S3 Data Lake. This architecture ensures the system never re-scrapes old data, optimizing all AWS resource costs.
+### Live System Demonstration
+
+1. **Producer Lambda Test Success:** Scanned keywords, filtered through Blacklist, and pushed 12 video IDs safely to SQS in ~3 seconds:
+![Producer_Lambda Test Success (statusCode 200)](/aws-project/images/youtube/3-Thu-thap-du-lieu/Producer-Test-Success.png)
+
+2. **Raw JSON Ingested into S3 Data Lake:** As messages arrive in SQS, `Ingestor_Lambda` executes concurrently and writes structured JSON files into the `raw_data/` directory partitioned by `year/month/day`:
+![Raw JSON Data stored in S3 raw_data partition](/aws-project/images/youtube/3-Thu-thap-du-lieu/S3-Raw-Data.png)
+
+This decoupled architecture ensures high reliability and zero redundant scraping across execution runs.

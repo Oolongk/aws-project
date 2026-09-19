@@ -29,6 +29,28 @@ The system is designed following the **Event-Driven Architecture** and Zero-ETL 
 
 ---
 
+## Operational Cost Estimation (FinOps & Cost Estimation)
+
+The Clickstream AI Data Lakehouse project merges real-time streaming pipelines with machine learning (AutoML). The entire architecture is built on a Serverless Event-Driven paradigm and strictly applies **FinOps** cost optimization principles:
+
+| AWS Service | Configuration & Usage Scale | AWS Free Tier | Estimated Monthly Cost |
+| :--- | :--- | :--- | :--- |
+| **Amazon Kinesis Data Firehose** | Ingest clickstream events, convert JSON to Parquet on-the-fly (~100 MB) | $0.029/GB ingested + $0.018/GB data format conversion | **<$0.02 USD** |
+| **Amazon S3** | Data Lake hosting raw Parquet, Glue metadata, and user interactions CSV | 5 GB Standard Storage, 20,000 GET, 2,000 PUT | **$0.00 USD** |
+| **AWS Glue Data Catalog & Crawler** | Crawler automatically discovers Parquet schema & partitions (1–2 runs, 2 DPUs) | 1M free metadata requests; Crawler charged at $0.44/DPU-hour | **~$0.03 – $0.05 USD** |
+| **AWS Step Functions** | Orchestrates State Machine workflow: Crawler $\rightarrow$ Lambda $\rightarrow$ Athena $\rightarrow$ SNS | 4,000 state transitions/month free forever | **$0.00 USD** |
+| **AWS Lambda** | Triggers Athena query, verifies execution status, and formats interactions dataset | 1,000,000 requests & 400,000 GB-seconds/month free | **$0.00 USD** |
+| **Amazon Athena** | Executes CTAS queries on Snappy Parquet to prepare AI features (< 100 MB scanned) | $5.00 / 1 TB data scanned | **<$0.01 USD** |
+| **Amazon Personalize** | Trains Recommender System model (User-Personalization) & creates test Campaign | **Free for first 2 months**: 100 training hours + 20,000 TPS-hours/month | **$0.00 USD** |
+| **Amazon SNS** | Sends email alerts upon Step Functions workflow completion/failure | 1,000 email notifications/month free forever | **$0.00 USD** |
+| **TOTAL** | **End-to-end Streaming AI Data Lakehouse & Model Training** | | **~$0.05 – $0.10 USD / month** |
+
+> [!TIP]
+> **FinOps Highlight – "Hit-and-Run" Strategy for Amazon Personalize:**
+> Amazon Personalize offers a generous 2-month Free Tier. However, active Campaigns (real-time inference endpoints) incur hourly standby charges if left running indefinitely after testing. This workshop teaches the **Hit-and-Run** best practice: after training the model, querying recommendations (`GetRecommendations`), and evaluating offline metrics, we immediately tear down the active Campaign or automate cleanup. Coupled with **Kinesis Firehose on-the-fly Parquet conversion** (reducing S3 storage footprint and Athena scan volume by 80%), the entire Big Data & AI pipeline costs less than **$0.10 USD**!
+
+---
+
 ## Contents
 
 {{% children %}}

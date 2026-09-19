@@ -19,4 +19,4 @@ Việc chuẩn bị kỹ lưỡng môi trường giả lập là bước đệm 
 #### Nội dung
 
 1. [Thiết lập môi trường Python](1.1-setup-python/)
-2. [Mã nguồn Truck Simulator](1.2-ma-nguon/)
+2. [Mã nguồn Truck Simulator](1.2-code/)

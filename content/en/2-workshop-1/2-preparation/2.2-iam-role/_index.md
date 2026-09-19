@@ -30,38 +30,121 @@ Additionally, we need to "wake up" the Claude 3 model on Amazon Bedrock before u
 
 ## 2. Create IAM Role for Ingestor Lambda
 
-The Ingestor function is responsible for scraping raw data and writing to the Data Lake (S3), while also marking records in DynamoDB.
+The Ingestor function is responsible for collecting raw data and writing to the Data Lake (S3), while verifying state and deduplicating records in DynamoDB.
+
+To strictly adhere to the **Principle of Least Privilege (PoLP)** under the AWS Well-Architected Security Pillar, we avoid generic `*FullAccess` policies and instead grant only the precise actions and resource scopes required.
 
 1. Access **AWS IAM** -> Select **Roles** in the left menu -> Click **Create role**.
 2. **Trusted entity type:** Select **AWS service**.
 3. **Use case:** Select **Lambda** -> Click **Next**.
-![Create IAM role](/aws-project/images/youtube/2-Chuan-bi/IAM-1.png)
-4. In the search box (Permissions policies), find and **check 4 permissions**:
-   * `AmazonS3FullAccess`
-   * `AmazonDynamoDBFullAccess`
-   * `AWSLambdaBasicExecutionRole` (Required permission to write activity logs)
-   * `AmazonSQSFullAccess`
-5. Click **Next** -> Name the Role `IngestorRole` -> Click **Create role**.
-![Create IAM role](/aws-project/images/youtube/2-Chuan-bi/IAM-2.png)
-![Create IAM role](/aws-project/images/youtube/2-Chuan-bi/IAM-3.png)
-![Create IAM role](/aws-project/images/youtube/2-Chuan-bi/IAM-3-1.png)
+![Create IngestorRole](/aws-project/images/youtube/2-Chuan-bi/IAM-IngestorRole-Create.png)
+
+4. In the **Add permissions** step, select **Create inline policy** and paste the following least-privilege JSON policy:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CloudWatchLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:*:*:*"
+    },
+    {
+      "Sid": "DynamoDBReadWrite",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:Query"
+      ],
+      "Resource": "arn:aws:dynamodb:*:*:table/Youtube*"
+    },
+    {
+      "Sid": "S3LakeWrite",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::social-sentiment-datalake-*/*"
+    },
+    {
+      "Sid": "SQSReadWrite",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:SendMessage"
+      ],
+      "Resource": "arn:aws:sqs:*:*:YoutubeVideoQueue"
+    }
+  ]
+}
+```
+
+5. Name the Policy `IngestorRolePolicy`.
+6. Click **Next** -> Name the Role **`IngestorRole`** -> Click **Create role**.
+
+![IngestorRole Least Privilege Summary](/aws-project/images/youtube/2-Chuan-bi/IAM-IngestorRole-Summary.png)
 
 ---
 
 ## 3. Create IAM Role for Transformer Lambda
 
-This function needs greater power to call AI and activate the Athena Data Catalog.
+The Transformer function requires permissions to read raw data from S3, invoke LLM models for sentiment evaluation, and write processed, labeled JSON lines back into the `processed_data/` partition on S3.
 
-1. Repeat the Role creation steps from the section above (AWS service -> Lambda).
-2. In the search box, find and **check 4 permissions**:
-   * `AmazonS3FullAccess`
-   * `AmazonBedrockFullAccess`
-   * `AmazonAthenaFullAccess`
-   * `AWSLambdaBasicExecutionRole`
-3. Click **Next** -> Name the Role `TransformerRole` -> Click **Create role**.
-![Create IAM role](/aws-project/images/youtube/2-Chuan-bi/IAM-4.png)
-![Create IAM role](/aws-project/images/youtube/2-Chuan-bi/IAM-5.png)
+1. Repeat the role creation steps (AWS service -> Lambda).
+2. In the **Add permissions** step, select **Create inline policy** and paste the following policy document:
 
-![IAM Role created successfully](/aws-project/images/youtube/2-Chuan-bi/IAM-6.png)
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CloudWatchLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:*:*:*"
+    },
+    {
+      "Sid": "BedrockInvoke",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel"
+      ],
+      "Resource": "arn:aws:bedrock:*::foundation-model/*"
+    },
+    {
+      "Sid": "S3LakeReadAndWrite",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::social-sentiment-datalake-*/*"
+    }
+  ]
+}
+```
 
-**Security Best Practice:** In a production enterprise environment, we would not use `*FullAccess` permissions but instead write *Inline Policies* that limit access to a specific S3 Bucket. However, within the scope of this Data Pipeline practical exercise, using Managed Policies will help you avoid unnecessary "Access Denied" errors.
+![Configure TransformerRole Least Privilege Policy](/aws-project/images/youtube/2-Chuan-bi/IAM-TransformerRole-LeastPrivilege.png)
+
+3. Name the Policy `TransformerRolePolicy`.
+4. Click **Next** -> Name the Role **`TransformerRole`** -> Click **Create role**.
+
+![TransformerRole Summary](/aws-project/images/youtube/2-Chuan-bi/IAM-TransformerRole-Summary.png)
+
+> **💡 Core Cloud Security Pillars:**
+> 1. **Resource Scoping:** Lambda execution credentials are restricted to target S3 buckets matching `social-sentiment-datalake-*` and DynamoDB tables matching `Youtube*`.
+> 2. **Action Limiting:** Rather than granting wildcard administrative privileges, granular APIs are specified (`s3:GetObject`, `s3:PutObject`, `dynamodb:PutItem`, etc.), mitigating data tampering and exposure risks.

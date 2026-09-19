@@ -30,4 +30,4 @@ Click into the newly created Bucket, then click **Create folder** to create the 
 2. **`processed_data`**: Storage zone for cleaned data with AI-labeled sentiment (Silver Layer).
 3. **`athena_results`**: A required technical folder for storing log files every time AWS Athena runs a query.
 
-![S3 folder structure](/aws-project/images/youtube/2-Chuan-bi/S3-3.png)
+![Live S3 Data Lake 3-Folder Architecture](/aws-project/images/youtube/2-Chuan-bi/S3-DataLake-Folders.png)
