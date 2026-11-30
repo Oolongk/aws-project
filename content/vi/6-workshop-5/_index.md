@@ -76,9 +76,9 @@ Dự án US Stock Screener Pipeline được thiết kế hướng tới sự c�
 | Dịch vụ AWS | Cấu hình & Quy mô sử dụng | Bậc miễn phí (AWS Free Tier) | Chi phí ước tính (Tháng) |
 | :--- | :--- | :--- | :--- |
 | **Local Backfill Script** | Thu thập dữ liệu lịch sử từ 2023 trên máy trạm cục bộ, đẩy trực tiếp lên S3 | Miễn phí tài nguyên tính toán cục bộ | **$0.00 USD** |
-| **AWS Glue (Python Shell)** | Cào dữ liệu S&P 500 hàng ngày từ Yahoo Finance (cấu hình **0.0625 DPU**, chạy ~3-5 phút/ngày) | $0.44 / DPU-giờ $\times$ 0.0625 DPU $\times$ 2.5 giờ/tháng | **~$0.07 USD** |
+| **AWS Glue (Python Shell)** | Cào dữ liệu S&P 500 hàng ngày từ Yahoo Finance (cấu hình **0.0625 DPU**, chạy ~3-5 phút/ngày) | $0.44 / DPU-giờ × 0.0625 DPU × 2.5 giờ/tháng | **~$0.07 USD** |
 | **Amazon S3** | Raw Zone + Processed Zone + Frontend Static Hosting (~300 MB Parquet) | 5 GB Standard Storage, 20,000 GET, 2,000 PUT | **$0.00 USD** |
-| **AWS Glue (PySpark)** | Job tính điểm QMJ cho 500 cổ phiếu (2 Workers G.1X, chạy 3 phút/ngày $\approx$ 3 DPU-hours/tháng) | $0.44 / DPU-giờ cho Spark ETL engine | **~$1.32 USD** |
+| **AWS Glue (PySpark)** | Job tính điểm QMJ cho 500 cổ phiếu (2 Workers G.1X, chạy 3 phút/ngày ≈ 3 DPU-hours/tháng) | $0.44 / DPU-giờ cho Spark ETL engine | **~$1.32 USD** |
 | **AWS Lambda** | Lambda QMJ Loader (ghi DynamoDB) + Lambda Reader (phục vụ API tra cứu) | 1,000,000 requests & 400,000 GB-giây/tháng miễn phí | **$0.00 USD** |
 | **Amazon DynamoDB** | Table `qmj_screener` chế độ On-Demand, lưu trữ ~500 records/ngày | 25 GB Storage & 25 WCU/RCU miễn phí vĩnh viễn | **$0.00 USD** |
 | **Amazon API Gateway** | HTTP API v2 kết nối Frontend tra cứu ticker QMJ theo thời gian thực | 1,000,000 requests/tháng miễn phí (12 tháng đầu) | **$0.00 USD** |
@@ -86,8 +86,8 @@ Dự án US Stock Screener Pipeline được thiết kế hướng tới sự c�
 
 > [!TIP]
 > **Điểm sáng FinOps & Giải pháp Kiến trúc:**
-> 1. **Tiết kiệm 95% chi phí Ingestion với AWS Glue Python Shell:** Thay vì khởi chạy cụm Spark tốn kém (tối thiểu 2 DPU $\approx$ $0.88/giờ) chỉ để gọi API và lấy dữ liệu JSON/CSV của 500 mã, dự án sử dụng **Glue Python Shell với cấu hình 0.0625 DPU** (1/16 DPU $\approx$ $0.0275/giờ). Điều này giúp việc cào dữ liệu hằng ngày chỉ tốn vỏn vẹn **~$0.07 USD/tháng**.
-> 2. **Tối ưu hóa Event-Driven vs. SQS Buffer:** Với tần suất batch daily 1 file/ngày, việc sử dụng trực tiếp **S3 Event Notification $\rightarrow$ Lambda QMJ Loader** giúp kiến trúc tinh gọn, giảm độ trễ và không phát sinh thêm chi phí. Tuy nhiên, đối với môi trường Enterprise có nhiều data source ghi đồng thời, hệ thống có thể dễ dàng gắn thêm **Amazon SQS (kèm Dead-Letter Queue - DLQ)** làm tầng đệm bảo đảm chịu lỗi 100% (Fault Tolerance) mà vẫn hoàn toàn nằm gọn trong hạn mức 1 triệu tin nhắn miễn phí của SQS!
+> 1. **Tiết kiệm 95% chi phí Ingestion với AWS Glue Python Shell:** Thay vì khởi chạy cụm Spark tốn kém (tối thiểu 2 DPU ≈ $0.88/giờ) chỉ để gọi API và lấy dữ liệu JSON/CSV của 500 mã, dự án sử dụng **Glue Python Shell với cấu hình 0.0625 DPU** (1/16 DPU ≈ $0.0275/giờ). Điều này giúp việc cào dữ liệu hằng ngày chỉ tốn vỏn vẹn **~$0.07 USD/tháng**.
+> 2. **Tối ưu hóa Event-Driven vs. SQS Buffer:** Với tần suất batch daily 1 file/ngày, việc sử dụng trực tiếp **S3 Event Notification → Lambda QMJ Loader** giúp kiến trúc tinh gọn, giảm độ trễ và không phát sinh thêm chi phí. Tuy nhiên, đối với môi trường Enterprise có nhiều data source ghi đồng thời, hệ thống có thể dễ dàng gắn thêm **Amazon SQS (kèm Dead-Letter Queue - DLQ)** làm tầng đệm bảo đảm chịu lỗi 100% (Fault Tolerance) mà vẫn hoàn toàn nằm gọn trong hạn mức 1 triệu tin nhắn miễn phí của SQS!
 
 ---
 

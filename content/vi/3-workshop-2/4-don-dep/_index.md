@@ -24,11 +24,13 @@ pre: "<b>3.4. </b>"
 ![Xóa Lambda và SQS](/aws-project/images/IoTSentinel/4-don-dep/Lambda-2.png?featherlight=false&width=90pc)
 
 2. Mở dịch vụ **SQS** > **Queues**, chọn `IoT_Fleet_Queue` và nhấn **Delete**. Nhập chữ `confirm` vào ô xác nhận.
+   - **Amazon SQS:** Xóa cả hàng đợi chính (`IoT_Fleet_Queue`) và hàng đợi **`SQS DLQ`** (nếu đã cấu hình Dead-letter queue).
 
 ![Xóa Lambda và SQS](/aws-project/images/IoTSentinel/4-don-dep/SQS-1.png?featherlight=false&width=90pc)
 
 #### 3. Xóa Database DynamoDB & Thông báo SNS
 1. Mở dịch vụ **DynamoDB** > **Tables**, chọn bảng `IoT_Fleet_Data` và nhấn **Delete**. Nhập `confirm` để xác nhận.
+   - **Amazon DynamoDB:** Xóa thêm bảng **`IoT_Alert_State`** (bên cạnh bảng `IoT_Fleet_Data`).
 
 ![Xóa DynamoDB và SNS](/aws-project/images/IoTSentinel/4-don-dep/Dynamodb-1.png?featherlight=false&width=90pc)
 ![Xóa DynamoDB và SNS](/aws-project/images/IoTSentinel/4-don-dep/Dynamodb-2.png?featherlight=false&width=90pc)

@@ -19,12 +19,17 @@ The system is designed following the **Event-Driven Architecture** model with 3 
 
 ![System Architecture Diagram](/aws-project/images/IoTSentinel/IoT-Sentinel-Diagram.png)
 
-### Technology Highlights
-* **AWS IoT Core:** A secure gateway that receives MQTT data from thousands of devices.
-* **Amazon SQS:** A "Shock absorber" (Buffer) that aggregates data, preventing system overload.
-* **AWS Lambda:** Runs serverless Python code to process logic without managing servers.
-* **Amazon DynamoDB:** A NoSQL Database that stores journey data at super high speed.
-* **Amazon SNS:** Pushes emergency alerts via Email when the temperature exceeds the threshold.
+### System Architecture (Hot Path & Production Extension)
+
+The system employs an **Event-Driven Serverless** architecture cleanly separated into 2 zones:
+
+- **Core Implemented — Hot Path (Deployed in Practice):**
+  - **AWS IoT Core (IoT Rule Action 1)** receives telemetry data (GPS, temperature) over MQTT/TLS and routes it to **Amazon SQS** (paired with **SQS DLQ** to isolate failed payloads).
+  - **AWS Lambda (Processor)** processes records in batches and persists hot telemetry into **DynamoDB (`IoT_Fleet_Data`)** configured with a **7-day TTL** to optimize storage costs.
+  - **Alert Fatigue Prevention:** Lambda checks per-truck state in **DynamoDB (`IoT_Alert_State`)** using **Stateful Deduplication & a 30-minute Cooldown** — dispatching only 01 `CRITICAL` email via **Amazon SNS** when a truck exceeds > 8°C (instead of sending hundreds of duplicate emails every 5 seconds), and automatically sending 01 `RESOLVED` email once temperature stabilizes.
+- **Production Extension — Cold Path Analytics (Extension Design):**
+  - From the same **AWS IoT Rule (Action 2)**, a parallel branch streams telemetry via **Amazon Data Firehose**, converting JSON to **Apache Parquet** for long-term storage on **Amazon S3 (Cold Archive)**.
+  - Integrates **AWS Glue Data Catalog** and **Amazon Athena** to execute compliance SQL queries (*Cold-Chain Compliance Audit*) without adding load to the real-time alerting pipeline.
 
 ---
 

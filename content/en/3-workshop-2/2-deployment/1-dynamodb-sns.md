@@ -26,6 +26,16 @@ Amazon DynamoDB is a NoSQL database with response times in milliseconds, extreme
 
 ![DynamoDB Success](/aws-project/images/IoTSentinel/2-trien-khai/dynamodb_success.png?featherlight=false&width=90pc)
 
+#### Enable TTL and Create the Alert State Table (`IoT_Alert_State`)
+
+1. **Configure 7-day TTL for `IoT_Fleet_Data`:** Open the `IoT_Fleet_Data` table > **Additional settings** tab > **Time to Live (TTL)** section > click **Turn on**, and enter the attribute name `ttl` to automatically purge hot telemetry after 7 days.
+2. **Create the `IoT_Alert_State` table (Prevent email spam):** Follow the same table creation steps above with:
+   - **Table name:** `IoT_Alert_State`
+   - **Partition key:** `truck_id` (`String`)
+   - **Table settings:** `On-demand`
+
+> **Architect Mindset:** Separating `IoT_Alert_State` allows Lambda to perform fast millisecond `GetItem` lookups to verify whether a truck is already in `ALERTING` state within the `30-minute Cooldown` window, completely eliminating hundreds of redundant alert emails during a prolonged overheating incident.
+
 ---
 
 #### 2. Initialize Amazon SNS alert channel

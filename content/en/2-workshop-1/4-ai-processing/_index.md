@@ -23,7 +23,7 @@ Although the project infrastructure is in Asia, the AI processing flow will use 
 ![Bedrock](/aws-project/images/youtube/4-Xu-ly-AI/Tranform-1.png)
 2. Access the **Amazon Bedrock** service -> Select **Model catalog**.
 ![Bedrock](/aws-project/images/youtube/4-Xu-ly-AI/Bedrock-1.png)
-3. Scroll down and find **Claude haiku 4.5** and click on it.
+3. Scroll down and find **Claude Haiku 4.5** and click on it.
 ![Bedrock](/aws-project/images/youtube/4-Xu-ly-AI/Bedrock-2.png)
 4. Scroll down and find the **Model ID** section and copy that ID (will be used in Step 3).
 ![Bedrock](/aws-project/images/youtube/4-Xu-ly-AI/Bedrock-3.png)

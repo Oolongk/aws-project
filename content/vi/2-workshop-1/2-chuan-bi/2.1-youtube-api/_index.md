@@ -21,7 +21,7 @@ pre: "<b>2.2.1. </b>"
    ![](/aws-project/images/youtube/2-Chuan-bi/Credential.png)
    Đặt tên cho API key `YoutubeAPI Key`
    ![](/aws-project/images/youtube/2-Chuan-bi/NameAPI.png)
-   Phải restrictions key vì nếu hacker hoặc bot vô tình trộm được Key của bạn, chúng cũng không thể dùng Key này để gọi các dịch vụ tốn tiền khác của Google(như Google Maps, Google Translate,...).
+   Phải restrictions key vì nếu hacker hoặc bot vô tình trộm được Key của bạn, chúng cũng không thể dùng Key này để gọi các dịch vụ tốn tiền khác của Google (như Google Maps, Google Translate,...).
    ![](/aws-project/images/youtube/2-Chuan-bi/restric.png) 
    ![](/aws-project/images/youtube/2-Chuan-bi/APIKey.png) 
 

@@ -38,9 +38,9 @@ Dự án Clickstream AI Data Lakehouse kết hợp giữa luồng streaming và 
 | **Amazon Kinesis Data Firehose** | Tiếp nhận luồng clickstream, convert trực tiếp JSON sang Parquet (~100 MB) | $0.029/GB ingested + $0.018/GB data format conversion | **<$0.02 USD** |
 | **Amazon S3** | Data Lake chứa Parquet data, Glue metadata và dataset tương tác người dùng | 5 GB Standard Storage, 20,000 GET, 2,000 PUT | **$0.00 USD** |
 | **AWS Glue Data Catalog & Crawler** | Crawler tự động trích xuất schema phân vùng Parquet (chạy 1-2 lần, 2 DPU) | 1 triệu metadata requests miễn phí; Crawler tính $0.44/DPU-giờ | **~$0.03 – $0.05 USD** |
-| **AWS Step Functions** | Điều phối toàn bộ State Machine: Crawler $\rightarrow$ Lambda $\rightarrow$ Athena $\rightarrow$ SNS | 4,000 state transitions miễn phí vĩnh viễn mỗi tháng | **$0.00 USD** |
-| **AWS Lambda** | Trigger Athena query, kiểm tra trạng thái và xuất file tương tác (Interactions CSV) | 1,000,000 requests & 400,000 GB-giây/tháng miễn phí | **$0.00 USD** |
-| **Amazon Athena** | Truy vấn CTAS chuẩn hóa dữ liệu AI, quét trực tiếp trên file Parquet Snappy | $5.00 / 1 TB dữ liệu quét (quét < 100 MB cho toàn bộ lab) | **<$0.01 USD** |
+| **AWS Step Functions** | Điều phối State Machine: Native Polling Crawler → Lambda build query → `athena:startQueryExecution.sync` → SNS | 4,000 state transitions miễn phí vĩnh viễn mỗi tháng | **$0.00 USD** |
+| **AWS Lambda** | Tạo chuỗi SQL Incremental Partition Pruning & đường dẫn S3 theo giờ (`<100ms`, không vòng lặp chờ) | 1,000,000 requests & 400,000 GB-giây/tháng miễn phí | **$0.00 USD** |
+| **Amazon Athena** | Truy vấn Incremental SQL (Partition Pruning 4 cột `year/month/day/hour`), gọi qua Step Functions `.sync` | $5.00 / 1 TB dữ liệu quét (giảm >95% lượng quét, < 100 MB/tháng) | **<$0.01 USD** |
 | **Amazon Personalize** | Huấn luyện mô hình Recommender System (User-Personalization) & tạo Campaign | **Miễn phí 2 tháng đầu**: 100 giờ huấn luyện + 20,000 TPS-giờ/tháng | **$0.00 USD** |
 | **Amazon SNS** | Gửi email thông báo khi Step Functions hoàn thành toàn bộ workflow | 1,000 email notifications/tháng miễn phí vĩnh viễn | **$0.00 USD** |
 | **TỔNG CỘNG** | **Hệ thống AI Data Lakehouse xử lý streaming và huấn luyện mô hình** | | **~$0.05 – $0.10 USD / tháng** |

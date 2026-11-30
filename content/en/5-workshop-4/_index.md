@@ -29,12 +29,12 @@ This project is designed to Enterprise architecture standards, clearly divided i
 * **Result:** Fetches professional match data in `JSON` format and ingests directly into **Amazon S3 (Raw Zone)**. Data is partitioned by the standard `dt=YYYY-MM-DD` from the start.
 
 **2. Processing / ETL Layer**
-* **Action:** When new JSON files land in the S3 Raw Zone (`s3:ObjectCreated:*`), S3 emits events to **Amazon EventBridge**. An **EventBridge Rule** captures this event pattern and triggers the **AWS Glue Job (PySpark)** to execute. This decoupled event-driven pattern isolates storage from compute according to AWS best practices.
+* **Action:** When new JSON files land in the S3 Raw Zone (`Object Created`), with **Send notifications to Amazon EventBridge** enabled on the `S3 Raw Bucket` (since S3 Event Notifications do not support triggering Glue directly), S3 emits events to **Amazon EventBridge**. An **EventBridge Rule** captures this event pattern and triggers the **AWS Glue Workflow** (containing `dota2_etl_job`) to execute. This decoupled event-driven pattern isolates storage from compute according to AWS best practices.
 * **Result:** Glue jobs parse JSON, flatten 10-player data arrays into tabular schemas, and output Snappy-compressed `Parquet` files to **Amazon S3 (Processed Zone)**.
 
 **3. Analytics Layer**
-* **Action:** Configures **Amazon Athena** for data engineers to run ad-hoc SQL queries on S3 Processed data.
-* **Optimization:** Implements **Partition Projection** in Athena instead of Glue Crawlers, accelerating query execution and minimizing scanning costs.
+* **Action:** Configures **Amazon Athena** integrated with **AWS Glue Data Catalog** (storing the `dota2_matches` Metadata Table schema, Parquet format, and S3 location) so data engineers can run ad-hoc SQL queries directly on S3 Processed data.
+* **Optimization:** Implements **Partition Projection** inside the Catalog table's `TBLPROPERTIES` instead of Glue Crawlers, enabling Athena to infer new partitions automatically while accelerating queries and minimizing scan costs.
 
 **4. Serving & API Layer**
 * **Action:** AWS Glue calculates aggregated metrics (Winrate, Pickrate) and upserts them directly into **Amazon DynamoDB**.

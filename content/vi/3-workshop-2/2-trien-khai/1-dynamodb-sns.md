@@ -26,6 +26,16 @@ Amazon DynamoDB là cơ sở dữ liệu NoSQL với tốc độ phản hồi t�
 
 ![DynamoDB Success](/aws-project/images/IoTSentinel/2-trien-khai/dynamodb_success.png?featherlight=false&width=90pc)
 
+#### Bật TTL và khởi tạo bảng trạng thái cảnh báo (`IoT_Alert_State`)
+
+1. **Cấu hình TTL 7 ngày cho `IoT_Fleet_Data`:** Mở bảng `IoT_Fleet_Data` > tab **Additional settings** > mục **Time to Live (TTL)** > chọn **Turn on**, nhập tên thuộc tính `ttl` để tự động dọn dữ liệu nóng sau 7 ngày.
+2. **Tạo bảng `IoT_Alert_State` (Chống spam email):** Thực hiện tương tự bước tạo bảng ở trên với thông số:
+   - **Table name:** `IoT_Alert_State`
+   - **Partition key:** `truck_id` (`String`)
+   - **Table settings:** `On-demand`
+
+> **Tư duy Kiến trúc sư:** Tách riêng bảng trạng thái `IoT_Alert_State` giúp hàm Lambda kiểm tra nhanh (`GetItem` độ trễ mili-giây) xem xe có đang trong trạng thái `ALERTING` và còn thời gian `Cooldown 30 phút` hay không, triệt tiêu hoàn toàn tình trạng gửi hàng trăm email cho cùng một sự cố quá nhiệt kéo dài.
+
 ---
 
 #### 2. Khởi tạo kênh cảnh báo Amazon SNS

@@ -19,6 +19,8 @@ Amazon SQS đóng vai trò là "giảm xóc" cho hệ thống. Khi hàng ngàn x
 5. **Quan trọng**: Sau khi tạo xong, hãy copy **URL** của hàng đợi (có dạng `https://sqs...`) để sử dụng trong bước cấu hình IoT Rule sau này.
 ![Tạo SQS Queue](/aws-project/images/IoTSentinel/2-trien-khai/sqs_create_2.png?featherlight=false&width=90pc)
 
+> **Khả năng phục hồi (Resilience):** Trong phần cấu hình **Dead-letter queue**, bật tùy chọn trỏ về hàng đợi `SQS DLQ` (`Maximum receives = 3`) để cô lập các gói tin lỗi thay vì thử lại vô hạn.
+
 ---
 
 #### 2. Viết hàm xử lý AWS Lambda
@@ -57,12 +59,17 @@ Hàm Lambda này là "bộ não" của hệ thống. Nó sẽ tự động kích
       "Resource": "arn:aws:sqs:ap-southeast-1:YOUR_ACCOUNT_ID:IoT_Fleet_Queue"
     },
     {
-      "Sid": "DynamoDBWriteFleetData",
+      "Sid": "DynamoDBFleetAndAlertState",
       "Effect": "Allow",
       "Action": [
-        "dynamodb:PutItem"
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:BatchWriteItem"
       ],
-      "Resource": "arn:aws:dynamodb:ap-southeast-1:YOUR_ACCOUNT_ID:table/IoT_Fleet_Data"
+      "Resource": [
+        "arn:aws:dynamodb:ap-southeast-1:YOUR_ACCOUNT_ID:table/IoT_Fleet_Data",
+        "arn:aws:dynamodb:ap-southeast-1:YOUR_ACCOUNT_ID:table/IoT_Alert_State"
+      ]
     },
     {
       "Sid": "SNSPublishAlerts",
@@ -94,39 +101,83 @@ Hàm Lambda này là "bộ não" của hệ thống. Nó sẽ tự động kích
 5. Sau khi tạo xong, Role của bạn chỉ chứa đúng 2 quyền: quyền cơ bản `AWSLambdaBasicExecutionRole` và inline policy `IoT_Process_Data_LeastPrivilege`, hoàn toàn không sử dụng bất kỳ quyền `*FullAccess` nào.
 ![IAM Role chuẩn Least-Privilege](/aws-project/images/IoTSentinel/2-trien-khai/lambda_role_summary_least_privilege.png?featherlight=false&width=90pc)
 
-> **Lưu ý bảo mật (Enterprise Best Practice):** Việc sử dụng các chính sách quyền mở rộng như `AmazonSQSFullAccess`, `AmazonDynamoDBFullAccess`, `AmazonSNSFullAccess` là một lỗi vi phạm an ninh đám mây phổ biến trong môi trường thực tế. Bằng việc cô lập đúng các tài nguyên `IoT_Fleet_Queue`, `IoT_Fleet_Data` và topic cảnh báo, hệ thống đảm bảo tuân thủ nghiêm ngặt tiêu chuẩn **AWS Well-Architected Security Pillar**.
+> **Lưu ý bảo mật (Enterprise Best Practice):** Việc sử dụng các chính sách quyền mở rộng như `AmazonSQSFullAccess`, `AmazonDynamoDBFullAccess`, `AmazonSNSFullAccess` là một lỗi vi phạm an ninh đám mây phổ biến trong môi trường thực tế. Hãy đảm bảo cấp quyền `dynamodb:GetItem` và `dynamodb:PutItem` (cùng `dynamodb:BatchWriteItem` cho ghi theo lô) cho **cả 2 bảng `IoT_Fleet_Data` và `IoT_Alert_State`**, đồng thời cô lập đúng `IoT_Fleet_Queue` và topic cảnh báo theo chuẩn **AWS Well-Architected Security Pillar**.
 
-
-
-**Bước C: Viết Code xử lý**
-Quay lại tab **Code** của Lambda và dán đoạn mã sau (thay thế `YOUR_SNS_TOPIC_ARN` bằng ARN bạn đã copy ở bài 2.1):
+**Bước C: Viết Code xử lý (Stateful Cooldown 30 phút + TTL 7 ngày)**
+Vào tab **Configuration** > **Environment variables** thêm biến `SNS_TOPIC_ARN` (dán ARN Topic `TemperatureAlerts` từ bài 3.2.1), sau đó quay lại tab **Code** của Lambda, dán đoạn mã dưới đây và nhấn **Deploy**:
 
 ```python
 import json
-import boto3
+import os
+import time
 from decimal import Decimal
+import boto3
 
-dynamodb = boto3.resource('dynamodb')
-sns = boto3.client('sns')
-table = dynamodb.Table('IoT_Fleet_Data')
-SNS_TOPIC_ARN = 'YOUR_SNS_TOPIC_ARN' #YOUR_SNS_TOPIC_ARN
+dynamodb = boto3.resource("dynamodb")
+sns = boto3.client("sns")
+
+TELEMETRY_TABLE = dynamodb.Table(os.environ.get("TELEMETRY_TABLE", "IoT_Fleet_Data"))
+STATE_TABLE = dynamodb.Table(os.environ.get("STATE_TABLE", "IoT_Alert_State"))
+SNS_TOPIC_ARN = os.environ["SNS_TOPIC_ARN"]
+
+TEMP_THRESHOLD = 8.0
+COOLDOWN_SECONDS = 1800  # 30 phút chống gửi email lặp lại (Alert Fatigue)
+TTL_DAYS = 7
+
+
+def evaluate_alert(truck_id, temp, now_sec):
+    """Stateful Deduplication & Cooldown: chỉ gửi 1 email CRITICAL mỗi 30 phút và 1 email RESOLVED."""
+    resp = STATE_TABLE.get_item(Key={"truck_id": truck_id})
+    state = resp.get("Item", {})
+    prev_status = state.get("status", "NORMAL")
+    last_alert_ts = int(state.get("last_alert_ts", 0))
+
+    if temp > TEMP_THRESHOLD:
+        if prev_status != "ALERTING" or (now_sec - last_alert_ts) >= COOLDOWN_SECONDS:
+            sns.publish(
+                TopicArn=SNS_TOPIC_ARN,
+                Subject=f"[CRITICAL] Xe {truck_id} vượt ngưỡng nhiệt độ ({temp}°C)",
+                Message=(
+                    f"Xe tải {truck_id} ghi nhận {temp}°C (vượt ngưỡng {TEMP_THRESHOLD}°C). "
+                    f"Hệ thống tạm chặn cảnh báo lặp trong {COOLDOWN_SECONDS // 60} phút."
+                ),
+            )
+            STATE_TABLE.put_item(
+                Item={
+                    "truck_id": truck_id,
+                    "status": "ALERTING",
+                    "last_alert_ts": now_sec,
+                    "last_temp": Decimal(str(temp)),
+                }
+            )
+    elif prev_status == "ALERTING":
+        sns.publish(
+            TopicArn=SNS_TOPIC_ARN,
+            Subject=f"[RESOLVED] Xe {truck_id} đã ổn định nhiệt độ ({temp}°C)",
+            Message=f"Nhiệt độ thùng lạnh xe {truck_id} đã trở về mức an toàn ({temp}°C).",
+        )
+        STATE_TABLE.put_item(
+            Item={
+                "truck_id": truck_id,
+                "status": "NORMAL",
+                "last_alert_ts": last_alert_ts,
+                "last_temp": Decimal(str(temp)),
+            }
+        )
+
 
 def lambda_handler(event, context):
-    for record in event['Records']:
-        # 1. Đọc dữ liệu từ SQS
-        body = json.loads(record['body'], parse_float=Decimal)
-        truck_id = body['truck_id']
-        temp = body['temperature']
-        
-        # 2. Kiểm tra điều kiện nhiệt độ (> 8 độ C)
-        if temp > Decimal('8.0'):
-            message = f"CẢNH BÁO: Xe {truck_id} có nhiệt độ bất thường: {temp}°C!"
-            sns.publish(TopicArn=SNS_TOPIC_ARN, Message=message, Subject="Cảnh báo nhiệt độ vắc-xin")
-        
-        # 3. Lưu vào DynamoDB
-        table.put_item(Item=body)
-        
-    return {'statusCode': 200, 'body': 'Xử lý thành công'}
+    now_sec = int(time.time())
+    ttl_epoch = now_sec + TTL_DAYS * 86400
+
+    with TELEMETRY_TABLE.batch_writer() as batch:
+        for record in event["Records"]:
+            payload = json.loads(record["body"], parse_float=Decimal)
+            payload["ttl"] = ttl_epoch
+            batch.put_item(Item=payload)
+            evaluate_alert(payload["truck_id"], float(payload["temperature"]), now_sec)
+
+    return {"statusCode": 200, "body": f"Processed {len(event['Records'])} records"}
 ```
 
 **Bước D: Thêm Trigger**

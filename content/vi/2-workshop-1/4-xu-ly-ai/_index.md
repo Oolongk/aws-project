@@ -23,9 +23,9 @@ Mặc dù hạ tầng dự án nằm ở Châu Á, luồng xử lý AI sẽ đư
 ![Bedrock](/aws-project/images/youtube/4-Xu-ly-AI/Tranform-1.png)
 2. Truy cập dịch vụ **Amazon Bedrock** -> Chọn **Model catalog**.
 ![Bedrock](/aws-project/images/youtube/4-Xu-ly-AI/Bedrock-1.png)
-3. Kéo xuống và tìm  **Claude haiku 4.5** và bấm vào.
+3. Kéo xuống và tìm **Claude Haiku 4.5** và bấm vào.
 ![Bedrock](/aws-project/images/youtube/4-Xu-ly-AI/Bedrock-2.png)
-1. Kéo xuống và tìm mục **Model ID** và copy ID đó lại(sẽ dùng ở bước 3)
+4. Kéo xuống và tìm mục **Model ID** và copy ID đó lại (sẽ dùng ở bước 3).
 ![Bedrock](/aws-project/images/youtube/4-Xu-ly-AI/Bedrock-3.png)
 ---
 

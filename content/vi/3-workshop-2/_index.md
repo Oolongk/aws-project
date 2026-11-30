@@ -19,12 +19,17 @@ Hệ thống được thiết kế theo mô hình **Event-Driven Architecture** 
 
 ![Sơ đồ kiến trúc hệ thống](/aws-project/images/IoTSentinel/IoT-Sentinel-Diagram.png)
 
-### Điểm nhấn công nghệ
-* **AWS IoT Core:** Cổng giao tiếp an toàn nhận dữ liệu MQTT từ hàng ngàn thiết bị.
-* **Amazon SQS:** "Giảm xóc" (Buffer) gom dữ liệu, chống quá tải hệ thống.
-* **AWS Lambda:** Chạy code Python serverless để xử lý logic không cần quản lý máy chủ.
-* **Amazon DynamoDB:** NoSQL Database lưu trữ dữ liệu hành trình siêu tốc độ.
-* **Amazon SNS:** Đẩy thông báo khẩn cấp qua Email khi nhiệt độ vượt ngưỡng.
+### Kiến trúc Hệ thống (Hot Path & Production Extension)
+
+Hệ thống áp dụng kiến trúc **Event-Driven Serverless** tách làm 2 phân vùng rõ ràng:
+
+- **Core Implemented — Hot Path (Triển khai thực tế):**
+  - **AWS IoT Core (IoT Rule Action 1)** nhận dữ liệu telemetry (GPS, nhiệt độ) qua MQTT/TLS và định tuyến vào **Amazon SQS** (kèm **SQS DLQ** cách ly gói tin lỗi).
+  - **AWS Lambda (Processor)** xử lý theo lô, ghi dữ liệu nóng vào **DynamoDB (`IoT_Fleet_Data`)** có cấu hình **TTL 7 ngày** để tối ưu chi phí lưu trữ.
+  - **Chống bão cảnh báo (Alert Fatigue):** Lambda đối chiếu trạng thái xe tại bảng **DynamoDB (`IoT_Alert_State`)** với cơ chế **Stateful Deduplication & Cooldown 30 phút** — chỉ gửi 01 email `CRITICAL` qua **Amazon SNS** khi xe mới vượt ngưỡng > 8°C (thay vì gửi hàng trăm email lặp lại mỗi 5 giây) và tự động gửi 01 email `RESOLVED` khi nhiệt độ ổn định trở lại.
+- **Production Extension — Cold Path Analytics (Thiết kế mở rộng):**
+  - Từ cùng một **AWS IoT Rule (Action 2)**, nhánh dữ liệu thứ hai đẩy qua **Amazon Data Firehose** chuyển đổi JSON sang **Apache Parquet** lưu dài hạn trên **Amazon S3 (Cold Archive)**.
+  - Kết hợp **AWS Glue Data Catalog** và **Amazon Athena** để chạy truy vấn SQL kiểm toán tuân thủ chuỗi lạnh (*Cold-Chain Compliance Audit*) mà không làm tăng tải cho luồng cảnh báo thời gian thực.
 
 ---
 

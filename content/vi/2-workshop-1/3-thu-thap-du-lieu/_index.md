@@ -238,7 +238,7 @@ def lambda_handler(event, context):
 Để kích hoạt hệ thống chạy lần đầu tiên, chúng ta cần tạo một sự kiện mồi (Test Event) cho hàm Producer:
 
 1. Mở hàm **`Producer_Lambda`** trên AWS Console.
-2. Bấm vào tab **Test** $\rightarrow$ Tạo Test Event mới tên là `TestProducer`.
+2. Bấm vào tab **Test** → Tạo Test Event mới tên là `TestProducer`.
 3. Bấm **Save** để lưu lại.
 4. Bấm nút **Test** màu cam để kích hoạt Pipeline!
 

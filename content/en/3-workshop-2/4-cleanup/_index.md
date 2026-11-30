@@ -24,11 +24,13 @@ pre: "<b>3.4. </b>"
 ![Delete Lambda and SQS](/aws-project/images/IoTSentinel/4-don-dep/Lambda-2.png?featherlight=false&width=90pc)
 
 2. Open the **SQS** service > **Queues**, select `IoT_Fleet_Queue` and click **Delete**. Enter `confirm` in the confirmation box.
+   - **Amazon SQS:** Delete both the main queue (`IoT_Fleet_Queue`) and the **`SQS DLQ`** (if Dead-letter queue was configured).
 
 ![Delete Lambda and SQS](/aws-project/images/IoTSentinel/4-don-dep/SQS-1.png?featherlight=false&width=90pc)
 
 #### 3. Delete DynamoDB Database & SNS Notification
 1. Open the **DynamoDB** service > **Tables**, select the `IoT_Fleet_Data` table and click **Delete**. Enter `confirm` to confirm.
+   - **Amazon DynamoDB:** Also delete the **`IoT_Alert_State`** table (alongside `IoT_Fleet_Data`).
 
 ![Delete DynamoDB and SNS](/aws-project/images/IoTSentinel/4-don-dep/Dynamodb-1.png?featherlight=false&width=90pc)
 ![Delete DynamoDB and SNS](/aws-project/images/IoTSentinel/4-don-dep/Dynamodb-2.png?featherlight=false&width=90pc)

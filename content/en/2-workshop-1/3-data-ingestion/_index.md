@@ -236,7 +236,7 @@ def lambda_handler(event, context):
 To trigger the system for the first time, create a test event for the Producer function:
 
 1. Open the **`Producer_Lambda`** function on the AWS Console.
-2. Select the **Test** tab $\rightarrow$ Create a test event named `TestProducer`.
+2. Select the **Test** tab → Create a test event named `TestProducer`.
 3. Click **Save**.
 4. Click the orange **Test** button to trigger the pipeline!
 

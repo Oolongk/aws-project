@@ -38,9 +38,9 @@ The Clickstream AI Data Lakehouse project merges real-time streaming pipelines w
 | **Amazon Kinesis Data Firehose** | Ingest clickstream events, convert JSON to Parquet on-the-fly (~100 MB) | $0.029/GB ingested + $0.018/GB data format conversion | **<$0.02 USD** |
 | **Amazon S3** | Data Lake hosting raw Parquet, Glue metadata, and user interactions CSV | 5 GB Standard Storage, 20,000 GET, 2,000 PUT | **$0.00 USD** |
 | **AWS Glue Data Catalog & Crawler** | Crawler automatically discovers Parquet schema & partitions (1–2 runs, 2 DPUs) | 1M free metadata requests; Crawler charged at $0.44/DPU-hour | **~$0.03 – $0.05 USD** |
-| **AWS Step Functions** | Orchestrates State Machine workflow: Crawler $\rightarrow$ Lambda $\rightarrow$ Athena $\rightarrow$ SNS | 4,000 state transitions/month free forever | **$0.00 USD** |
-| **AWS Lambda** | Triggers Athena query, verifies execution status, and formats interactions dataset | 1,000,000 requests & 400,000 GB-seconds/month free | **$0.00 USD** |
-| **Amazon Athena** | Executes CTAS queries on Snappy Parquet to prepare AI features (< 100 MB scanned) | $5.00 / 1 TB data scanned | **<$0.01 USD** |
+| **AWS Step Functions** | Orchestrates State Machine: Native Polling Crawler → Lambda query builder → `athena:startQueryExecution.sync` → SNS | 4,000 state transitions/month free forever | **$0.00 USD** |
+| **AWS Lambda** | Builds Incremental Partition Pruning SQL & hourly S3 path (`<100ms`, zero polling loop) | 1,000,000 requests & 400,000 GB-seconds/month free | **$0.00 USD** |
+| **Amazon Athena** | Executes Incremental SQL (4-column `year/month/day/hour` Partition Pruning) via Step Functions `.sync` | $5.00 / 1 TB data scanned (>95% scan reduction, < 100 MB/month) | **<$0.01 USD** |
 | **Amazon Personalize** | Trains Recommender System model (User-Personalization) & creates test Campaign | **Free for first 2 months**: 100 training hours + 20,000 TPS-hours/month | **$0.00 USD** |
 | **Amazon SNS** | Sends email alerts upon Step Functions workflow completion/failure | 1,000 email notifications/month free forever | **$0.00 USD** |
 | **TOTAL** | **End-to-end Streaming AI Data Lakehouse & Model Training** | | **~$0.05 – $0.10 USD / month** |

@@ -29,16 +29,16 @@ Dự án được thiết kế theo chuẩn Enterprise Architecture, phân tách
 * **Kết quả:** Kéo dữ liệu trận đấu chuyên nghiệp về dưới định dạng `JSON` và lưu thẳng vào **Amazon S3 (Raw Zone)**. Dữ liệu được gom nhóm (Partition) theo chuẩn `dt=YYYY-MM-DD` ngay từ đầu.
 
 **2. Tầng Xử lý (Processing / ETL Layer)**
-* **Hành động:** Khi file JSON mới hạ cánh xuống S3 Raw Zone (`s3:ObjectCreated:*`), S3 sẽ phát sinh sự kiện và chuyển tiếp tới **Amazon EventBridge**. Một **EventBridge Rule** được cấu hình để bắt sự kiện này và tự động kích hoạt **AWS Glue Job (PySpark)** thực thi. Đây là mô hình Event-Driven Decoupled chuẩn của AWS, giúp phân tách hoàn toàn giữa tầng lưu trữ (S3) và tầng tính toán (Glue).
+* **Hành động:** Khi file JSON mới hạ cánh xuống S3 Raw Zone (`Object Created`), nhờ bật tính năng **Send notifications to Amazon EventBridge** trên `S3 Raw Bucket` (thay vì S3 Event Notification trực tiếp vốn không hỗ trợ Glue), S3 sẽ đẩy sự kiện sang **Amazon EventBridge**. Một **EventBridge Rule** sẽ bắt sự kiện này và tự động kích hoạt **AWS Glue Workflow** (chứa `dota2_etl_job`) thực thi. Đây là mô hình Event-Driven Decoupled chuẩn của AWS, giúp phân tách hoàn toàn giữa tầng lưu trữ (S3) và tầng tính toán (Glue).
 * **Kết quả:** Glue Job sẽ đọc JSON, làm phẳng (Flatten) mảng dữ liệu 10 người chơi phức tạp thành dạng bảng, sau đó ghi ra **Amazon S3 (Processed Zone)** dưới định dạng `Parquet` siêu nén bằng thuật toán Snappy.
 
 **3. Tầng Phân tích (Analytics Layer)**
-* **Hành động:** Thiết lập **Amazon Athena** để đội ngũ Data Engineer có thể gõ SQL truy vấn Ad-hoc trực tiếp lên S3 Processed.
-* **Tối ưu:** Áp dụng kỹ thuật **Partition Projection** cho Athena thay vì dùng Glue Crawler, giúp tăng tốc truy vấn lên hàng chục lần và giảm thiểu chi phí quét dữ liệu xuống mức thấp nhất.
+* **Hành động:** Thiết lập **Amazon Athena** kết hợp **AWS Glue Data Catalog** (lưu trữ Metadata Table `dota2_matches` gồm Schema, định dạng Parquet và đường dẫn S3) để đội ngũ Data Engineer gõ SQL truy vấn Ad-hoc trực tiếp lên S3 Processed.
+* **Tối ưu:** Áp dụng kỹ thuật **Partition Projection** trong `TBLPROPERTIES` của bảng Catalog thay vì dùng Glue Crawler, giúp Athena tự nội suy phân vùng mới, tăng tốc truy vấn và giảm thiểu chi phí quét dữ liệu xuống mức thấp nhất.
 
 **4. Tầng Phục vụ (Serving & API Layer)**
 * **Hành động:** AWS Glue (từ lớp Processing) sau khi xử lý xong sẽ tính toán sẵn các chỉ số Aggregation (Winrate, Pickrate) và Upsert thẳng vào cơ sở dữ liệu siêu tốc **Amazon DynamoDB**.
-* **Phục vụ UI:** Khi người dùng truy cập trang Web tĩnh (lưu trữ trên S3 Static Hosting), Web sẽ gọi HTTP API Gateway $\rightarrow$ Lambda Backend $\rightarrow$ Đọc DynamoDB và trả về kết quả (độ trễ dưới 100ms).
+* **Phục vụ UI:** Khi người dùng truy cập trang Web tĩnh (lưu trữ trên S3 Static Hosting), Web sẽ gọi HTTP API Gateway → Lambda Backend → Đọc DynamoDB và trả về kết quả (độ trễ dưới 100ms).
 * **Tuyệt chiêu FinOps:** Các dữ liệu tĩnh như hình ảnh, tên trang bị, mô tả kỹ năng sẽ KHÔNG lưu trong Data Lake để đỡ tốn tiền. Frontend sẽ gọi API trực tiếp sang thư viện của game để lấy (Direct Fetch).
 
 ![Dota 2 Meta Analytics Live Dashboard](/aws-project/images/dota2/5-api-and-ui/dota2-live-dashboard-demo-1.png?featherlight=false&width=90pc)
