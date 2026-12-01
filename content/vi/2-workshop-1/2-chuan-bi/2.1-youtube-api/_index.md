@@ -12,8 +12,7 @@ pre: "<b>2.2.1. </b>"
    ![Trang chủ Google Cloud Console](/aws-project/images/youtube/2-Chuan-bi/GoogleCloudConsole.png)
 2.  Vào **APIs & Services** > **Library** > Tìm và bật **YouTube Data API v3**.
    ![](/aws-project/images/youtube/2-Chuan-bi/APIService.png)
-   ![](/aws-project/images/youtube/2-Chuan-bi/APIService.png)
-   Tìm  `Youtube data API v3`
+   Tìm `Youtube data API v3`
    ![](/aws-project/images/youtube/2-Chuan-bi/Find.png)
    ![](/aws-project/images/youtube/2-Chuan-bi/YouTubeAPI.png)
    ![](/aws-project/images/youtube/2-Chuan-bi/Enable.png)

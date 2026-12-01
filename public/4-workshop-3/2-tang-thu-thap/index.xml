@@ -47,7 +47,7 @@
 			&lt;tr&gt;
 					&lt;td style="text-align: left"&gt;&lt;strong&gt;8&lt;/strong&gt;&lt;/td&gt;
 					&lt;td style="text-align: left"&gt;Cấu hình S3 đích&lt;/td&gt;
-					&lt;td style="text-align: left"&gt;Tại mục Destination settings, chọn Bucket S3 của bạn và nhập Prefix là &lt;code&gt;data/&lt;/code&gt;. Bấm Create.&lt;/td&gt;
+					&lt;td style="text-align: left"&gt;Tại mục Destination settings, chọn Bucket S3 của bạn và nhập &lt;strong&gt;S3 bucket prefix&lt;/strong&gt; dạng Hive-style: &lt;code&gt;data/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/hour=!{timestamp:HH}/&lt;/code&gt; (khớp với 4 cột phân vùng &lt;code&gt;year&lt;/code&gt;, &lt;code&gt;month&lt;/code&gt;, &lt;code&gt;day&lt;/code&gt;, &lt;code&gt;hour&lt;/code&gt; của Athena). Bấm Create.&lt;/td&gt;
 			&lt;/tr&gt;
 	&lt;/tbody&gt;
 &lt;/table&gt;

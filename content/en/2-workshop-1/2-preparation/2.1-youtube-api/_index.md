@@ -12,7 +12,6 @@ To scrape comments, we need to request permission from Google.
    ![Google Cloud Console Homepage](/aws-project/images/youtube/2-Chuan-bi/GoogleCloudConsole.png)
 2. Go to **APIs & Services** > **Library** > Search for and enable **YouTube Data API v3**.
    ![](/aws-project/images/youtube/2-Chuan-bi/APIService.png)
-   ![](/aws-project/images/youtube/2-Chuan-bi/APIService.png)
    Search for `Youtube data API v3`
    ![](/aws-project/images/youtube/2-Chuan-bi/Find.png)
    ![](/aws-project/images/youtube/2-Chuan-bi/YouTubeAPI.png)

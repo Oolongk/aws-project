@@ -8,7 +8,7 @@ pre: "<b>2.2.2. </b>"
 
 Trong AWS, các dịch vụ mặc định bị cách ly và không được phép "nói chuyện" với nhau. Để Lambda có thể gọi AI Bedrock, đọc/ghi file trên S3 và chạy lệnh Athena, chúng ta phải cấp cho nó một "tấm thẻ căn cước" gọi là **IAM Role**.
 
-Bên cạnh đó, chúng ta cũng cần "đánh thức" mô hình Claude 3 trên Amazon Bedrock trước khi đưa vào code.
+Bên cạnh đó, chúng ta cũng cần "đánh thức" mô hình **Claude 3 Haiku** trên Amazon Bedrock trước khi đưa vào code.
 
 ---
 
@@ -83,7 +83,10 @@ Hàm Ingestor làm nhiệm vụ cào dữ liệu thô và ghi vào Data Lake (S3
         "sqs:GetQueueAttributes",
         "sqs:SendMessage"
       ],
-      "Resource": "arn:aws:sqs:*:*:YoutubeVideoQueue"
+      "Resource": [
+        "arn:aws:sqs:*:*:YoutubeVideoQueue",
+        "arn:aws:sqs:*:*:CommentBatchQueue"
+      ]
     }
   ]
 }
@@ -98,7 +101,7 @@ Hàm Ingestor làm nhiệm vụ cào dữ liệu thô và ghi vào Data Lake (S3
 
 ## 3. Tạo IAM Role cho Transformer Lambda (Trái tim AI)
 
-Hàm Transformer cần quyền đọc dữ liệu thô từ S3, gọi mô hình AI để phân tích cảm xúc, và ghi tệp JSON đã được dán nhãn trở lại phân vùng `processed_data/` trên S3.
+Hàm Transformer cần quyền nhận thông điệp lô từ hàng đợi `CommentBatchQueue` (SQS Fan-out), gọi mô hình **Claude 3 Haiku** trên Amazon Bedrock để phân tích cảm xúc, và ghi tệp JSON Lines đã dán nhãn vào phân vùng `processed_data/` trên S3.
 
 1. Lặp lại các bước tạo Role (AWS service -> Lambda).
 2. Tại bước **Add permissions**, chọn **Create inline policy** và dán đoạn mã chính sách Least Privilege sau:
@@ -116,6 +119,16 @@ Hàm Transformer cần quyền đọc dữ liệu thô từ S3, gọi mô hình 
         "logs:PutLogEvents"
       ],
       "Resource": "arn:aws:logs:*:*:*"
+    },
+    {
+      "Sid": "SQSConsumeBatchQueue",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes"
+      ],
+      "Resource": "arn:aws:sqs:*:*:CommentBatchQueue"
     },
     {
       "Sid": "BedrockInvoke",

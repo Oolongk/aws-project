@@ -95,7 +95,7 @@ Từ một danh sách từ khóa đơn giản, chúng ta đã xây dựng thành
 - **Tách rời dịch vụ (Decoupling):** Amazon SQS.
 - **Tính toán phi máy chủ (Serverless Compute):** AWS Lambda.
 - **Hồ dữ liệu (Data Lake):** Amazon S3 & DynamoDB.
-- **Trí tuệ nhân tạo (Generative AI):** Amazon Bedrock (Claude 3.5 Haiku).
+- **Trí tuệ nhân tạo (Generative AI):** Amazon Bedrock (Claude 3 Haiku).
 - **Phân tích dữ liệu (Data Analytics):** Amazon Athena & QuickSight.
 - **Tự động hóa (Automation):** Amazon EventBridge.
 

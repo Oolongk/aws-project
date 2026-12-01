@@ -18,14 +18,14 @@ The system is designed following the **Event-Driven Architecture** and Zero-ETL 
 2. **Orchestration & ETL Layer:** Orchestrates the entire workflow, completely resolving "Race Condition" errors between services, and invokes Serverless SQL to transform data into standard formats for AI.
 3. **Storage & AI Layer:** Stores massive amounts of data on a Data Lake and trains an Artificial Intelligence model (Recommender System) with a strict cost management strategy.
 
-> **Version Note (Post-Review Optimization):** The system has been deployed, verified with real execution outputs (screenshots in the Verification section), and cleaned up following FinOps guidelines. This updated revision optimizes both architecture diagrams and production code (switching to Claude 3 Haiku + SQS Fan-out in WS1, Stateful Cooldown in WS2, and Step Functions Polling + Partition Pruning in WS3) to permanently eliminate timeout bottlenecks, excess costs, and alert fatigue.
+> **Version Note (Post-Review Optimization):** The system has been deployed, verified with real execution outputs (screenshots in the Verification section), and cleaned up following FinOps guidelines. This updated revision optimizes the orchestration flow and SQL ETL code for Workshop 3 (adopting a **Step Functions Polling Loop (`GetCrawler` + `Choice`)**, direct **`athena:startQueryExecution.sync`** integration replacing Lambda polling loops, and **4-column Incremental Partition Pruning** `year/month/day/hour`) to eliminate timeout risks and reduce Athena scan volume by >95%.
 
 ![Clickstream system architecture diagram](/aws-project/images/Clickstream/Clicksteam-Diagram.png?featherlight=false&width=90pc)
 
 ### Technology Highlights
-* **Amazon Kinesis Data Firehose:** A gateway that receives streaming data and directly converts JSON to Parquet based on the AWS Glue Schema.
-* **AWS Step Functions:** The "conductor" that orchestrates the entire workflow, perfectly handling Data Latency and Race Condition issues using Wait States.
-* **AWS Lambda & Amazon Athena:** Handles Serverless ETL logic to transform data extremely fast without maintaining servers.
+* **Amazon Kinesis Data Firehose:** Streams ingestion gateway converting JSON directly to Snappy Parquet into Hive-style partitions `year/month/day/hour/` via AWS Glue Schema.
+* **AWS Step Functions:** Orchestrates the end-to-end pipeline using a **Native Polling Loop (`GetCrawler` + `Choice`)** and **`athena:startQueryExecution.sync`**, eliminating Race Conditions and Lambda timeout constraints.
+* **AWS Lambda & Amazon Athena:** Lambda acts as a lightweight query builder (`<100ms`) generating **Incremental Partition Pruning** SQL (`year/month/day/hour`) executed natively by Athena via Step Functions `.sync`.
 * **Amazon S3:** Physical storage repository (Data Lake) containing Parquet and CSV files.
 * **Amazon Personalize:** Automated machine learning model (AutoML) for recommending articles, combined with an ultra-saving FinOps "Hit and Run" strategy.
 

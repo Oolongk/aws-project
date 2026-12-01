@@ -8,7 +8,7 @@ pre: "<b>2.2.2. </b>"
 
 In AWS, services are isolated by default and are not permitted to communicate with each other. To allow Lambda to call AI Bedrock, read/write files on S3, and run Athena queries, we must grant it an identity card called an **IAM Role**.
 
-Additionally, we need to "wake up" the Claude 3 model on Amazon Bedrock before using it in code.
+Additionally, we need to "wake up" the **Claude 3 Haiku** model on Amazon Bedrock before using it in code.
 
 ---
 
@@ -83,7 +83,10 @@ To strictly adhere to the **Principle of Least Privilege (PoLP)** under the AWS 
         "sqs:GetQueueAttributes",
         "sqs:SendMessage"
       ],
-      "Resource": "arn:aws:sqs:*:*:YoutubeVideoQueue"
+      "Resource": [
+        "arn:aws:sqs:*:*:YoutubeVideoQueue",
+        "arn:aws:sqs:*:*:CommentBatchQueue"
+      ]
     }
   ]
 }
@@ -98,7 +101,7 @@ To strictly adhere to the **Principle of Least Privilege (PoLP)** under the AWS 
 
 ## 3. Create IAM Role for Transformer Lambda
 
-The Transformer function requires permissions to read raw data from S3, invoke LLM models for sentiment evaluation, and write processed, labeled JSON lines back into the `processed_data/` partition on S3.
+The Transformer function requires permissions to consume 50-comment batches from `CommentBatchQueue` (SQS Fan-out), invoke **Claude 3 Haiku** on Amazon Bedrock for sentiment evaluation, and write labeled JSON lines back into the `processed_data/` partition on S3.
 
 1. Repeat the role creation steps (AWS service -> Lambda).
 2. In the **Add permissions** step, select **Create inline policy** and paste the following policy document:
@@ -116,6 +119,16 @@ The Transformer function requires permissions to read raw data from S3, invoke L
         "logs:PutLogEvents"
       ],
       "Resource": "arn:aws:logs:*:*:*"
+    },
+    {
+      "Sid": "SQSConsumeBatchQueue",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes"
+      ],
+      "Resource": "arn:aws:sqs:*:*:CommentBatchQueue"
     },
     {
       "Sid": "BedrockInvoke",

@@ -17,7 +17,7 @@ The system is designed following the **Event-Driven Architecture** model with 3 
 2.  **Processing & Buffering Layer:** Buffers the massive data stream and automatically processes logic to detect anomalies.
 3.  **Storage & Alerting Layer:** Stores time-series data and triggers emergency alerts.
 
-> **Version Note (Post-Review Optimization):** The system has been deployed, verified with real execution outputs (screenshots in the Verification section), and cleaned up following FinOps guidelines. This updated revision optimizes both architecture diagrams and production code (switching to Claude 3 Haiku + SQS Fan-out in WS1, Stateful Cooldown in WS2, and Step Functions Polling + Partition Pruning in WS3) to permanently eliminate timeout bottlenecks, excess costs, and alert fatigue.
+> **Version Note (Post-Review Optimization):** The system has been deployed, verified with real execution outputs (screenshots in the Verification section), and cleaned up following FinOps guidelines. This updated revision optimizes the architecture diagram and production code for Workshop 2 (adding an **SQS DLQ**, **7-day DynamoDB TTL** on `IoT_Fleet_Data`, and **30-minute Stateful Deduplication & Cooldown** via `IoT_Alert_State`) to eliminate Alert Fatigue and optimize storage cost.
 
 ![System Architecture Diagram](/aws-project/images/IoTSentinel/IoT-Sentinel-Diagram.png)
 
@@ -42,12 +42,12 @@ The IoT Fleet Sentinel architecture is engineered 100% on a **Serverless Event-D
 | AWS Service | Configuration & Usage Volume | AWS Free Tier Coverage | Estimated Monthly Cost |
 | :--- | :--- | :--- | :--- |
 | **AWS IoT Core** | MQTT telemetry for GPS & temperature metrics (~50,000 messages/month) | 2,250,000 messages/month free for 12 months | **$0.00 USD** |
-| **AWS IoT Rules Engine** | Filter anomaly events at ingestion (`temperature > 8.0`) | Included free with IoT Core Rule Actions | **$0.00 USD** |
-| **Amazon SQS** | Decoupling buffer queue for temperature anomalies (~5,000 msgs/mo) | 1,000,000 requests/month permanently free | **$0.00 USD** |
-| **AWS Lambda** | Processes SQS events, persists to DynamoDB & triggers SNS (~5k runs, 128MB) | 1,000,000 requests & 400,000 GB-seconds/month free | **$0.00 USD** |
-| **Amazon DynamoDB** | Telemetry and anomaly event history tables (< 50 MB) | 25 GB Storage & 25 WCU/RCU permanently free | **$0.00 USD** |
-| **Amazon SNS** | Emergency email dispatch to fleet managers (~500 alerts/mo) | 1,000 email notifications/month permanently free | **$0.00 USD** |
+| **AWS IoT Rules Engine** | Routes all telemetry to SQS (Action 1) and optional Cold Path archive (Action 2) | Included free with IoT Core Rule Actions | **$0.00 USD** |
+| **Amazon SQS** | Decoupling buffer queue for telemetry (with SQS DLQ isolating failed payloads) | 1,000,000 requests/month permanently free | **$0.00 USD** |
+| **AWS Lambda** | Batch-processes SQS messages, writes DynamoDB (7d TTL), checks `IoT_Alert_State` & triggers SNS | 1,000,000 requests & 400,000 GB-seconds/month free | **$0.00 USD** |
+| **Amazon DynamoDB** | Telemetry and alert-state tables (`IoT_Fleet_Data` & `IoT_Alert_State`, < 50 MB) | 25 GB Storage & 25 WCU/RCU permanently free | **$0.00 USD** |
+| **Amazon SNS** | Dispatches deduplicated `CRITICAL` / `RESOLVED` email notifications (~500 alerts/mo) | 1,000 email notifications/month permanently free | **$0.00 USD** |
 | **TOTAL** | **Full 24/7 automated cold chain monitoring infrastructure** | | **$0.00 USD / month** |
 
 > [!TIP]
-> **FinOps Highlight:** Using **AWS IoT Rules Engine** for edge evaluation filters normal readings directly at ingestion, forwarding only anomalies or scheduled rollups to downstream Lambda/DynamoDB. This eliminates 90% of redundant compute, ensuring ongoing operations at **$0.00/month** within AWS Free Tier!
+> **FinOps Highlight:** Combining **AWS IoT Rules Engine** full telemetry routing into **Amazon SQS** batch processing with **Stateful 30-min Cooldown** and **7-day DynamoDB TTL** keeps full telemetry observability while suppressing duplicate email storms, running at **$0.00/month** within AWS Free Tier!

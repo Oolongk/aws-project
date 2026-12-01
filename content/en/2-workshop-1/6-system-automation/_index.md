@@ -94,7 +94,7 @@ From a simple list of keywords, we have successfully built a Production-grade Da
 - **Service Decoupling:** Amazon SQS.
 - **Serverless Compute:** AWS Lambda.
 - **Data Lake:** Amazon S3 & DynamoDB.
-- **Generative AI:** Amazon Bedrock (Claude 3.5 Haiku).
+- **Generative AI:** Amazon Bedrock (Claude 3 Haiku).
 - **Data Analytics:** Amazon Athena & QuickSight.
 - **Automation:** Amazon EventBridge.
 

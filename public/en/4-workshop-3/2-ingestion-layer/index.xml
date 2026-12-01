@@ -47,7 +47,7 @@
 			&lt;tr&gt;
 					&lt;td style="text-align: left"&gt;&lt;strong&gt;8&lt;/strong&gt;&lt;/td&gt;
 					&lt;td style="text-align: left"&gt;Configure target S3&lt;/td&gt;
-					&lt;td style="text-align: left"&gt;In the Destination settings section, select your S3 Bucket and enter Prefix as &lt;code&gt;data/&lt;/code&gt;. Click Create.&lt;/td&gt;
+					&lt;td style="text-align: left"&gt;In the Destination settings section, select your S3 Bucket and enter the Hive-style &lt;strong&gt;S3 bucket prefix&lt;/strong&gt;: &lt;code&gt;data/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/hour=!{timestamp:HH}/&lt;/code&gt; (matching the 4 Athena partition columns &lt;code&gt;year&lt;/code&gt;, &lt;code&gt;month&lt;/code&gt;, &lt;code&gt;day&lt;/code&gt;, &lt;code&gt;hour&lt;/code&gt;). Click Create.&lt;/td&gt;
 			&lt;/tr&gt;
 	&lt;/tbody&gt;
 &lt;/table&gt;

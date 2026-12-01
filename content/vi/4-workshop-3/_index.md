@@ -18,14 +18,14 @@ Hệ thống được thiết kế theo mô hình **Event-Driven Architecture** 
 2. **Orchestration & ETL Layer:** Điều phối toàn bộ workflow, khắc phục triệt để lỗi "Race Condition" giữa các dịch vụ, và gọi SQL Serverless để biến đổi dữ liệu sang định dạng chuẩn cho AI.
 3. **Storage & AI Layer:** Lưu trữ dữ liệu khổng lồ trên Data Lake và huấn luyện mô hình Trí tuệ Nhân tạo (Recommender System) với chiến lược quản trị chi phí khắt khe.
 
-> **Ghi chú phiên bản (Post-Review Optimization):** Hệ thống đã được triển khai, kiểm chứng kết quả thực tế (ảnh minh họa ở mục Verification) và thực hiện Clean-up theo chuẩn FinOps. Phiên bản cập nhật này tối ưu hóa sơ đồ kiến trúc và mã nguồn hướng Production (chuyển Claude 3 Haiku + SQS Fan-out ở WS1, Stateful Cooldown ở WS2, Step Functions Polling + Partition Pruning ở WS3) nhằm khắc phục triệt để các nút thắt về timeout, chi phí và alert fatigue.
+> **Ghi chú phiên bản (Post-Review Optimization):** Hệ thống đã được triển khai, kiểm chứng kết quả thực tế (ảnh minh họa ở mục Verification) và thực hiện Clean-up theo chuẩn FinOps. Phiên bản cập nhật này tối ưu hóa sơ đồ kiến trúc và mã nguồn hướng Production cho Workshop 3 (chuyển sang **Step Functions Polling Loop (`GetCrawler` + `Choice`)**, tích hợp trực tiếp **`athena:startQueryExecution.sync`** bỏ vòng lặp chờ trong Lambda, và **Incremental Partition Pruning 4 cột** `year/month/day/hour`) nhằm khắc phục triệt để giới hạn timeout và giảm >95% lượng dữ liệu Athena phải quét.
 
 ![Sơ đồ kiến trúc hệ thống Clickstream](/aws-project/images/Clickstream/Clicksteam-Diagram.png?featherlight=false&width=90pc)
 
 ### Điểm nhấn công nghệ
-* **Amazon Kinesis Data Firehose:** Cổng tiếp nhận luồng dữ liệu streaming và ép kiểu trực tiếp JSON sang Parquet dựa vào AWS Glue Schema.
-* **AWS Step Functions:** "Nhạc trưởng" điều phối toàn bộ workflow, xử lý hoàn hảo bài toán Data Latency và lỗi Race Condition bằng Wait State.
-* **AWS Lambda & Amazon Athena:** Xử lý logic Serverless ETL biến đổi dữ liệu cực nhanh mà không cần duy trì máy chủ.
+* **Amazon Kinesis Data Firehose:** Cổng tiếp nhận luồng dữ liệu streaming và ép kiểu trực tiếp JSON sang Parquet theo phân vùng Hive `year/month/day/hour/` dựa vào AWS Glue Schema.
+* **AWS Step Functions:** "Nhạc trưởng" điều phối toàn bộ workflow bằng **Native Polling Loop (`GetCrawler` + `Choice`)** và **Native Integration (`athena:startQueryExecution.sync`)**, khắc phục hoàn toàn lỗi Race Condition và timeout 15 phút của Lambda.
+* **AWS Lambda & Amazon Athena:** Lambda chỉ đóng vai trò query builder (`<100ms`) sinh SQL **Incremental Partition Pruning** theo 4 cột `year/month/day/hour` cho Athena chạy trực tiếp qua Step Functions `.sync`.
 * **Amazon S3:** Kho lưu trữ vật lý (Data Lake) chứa file Parquet và CSV.
 * **Amazon Personalize:** Mô hình học máy tự động (AutoML) gợi ý bài viết kết hợp chiến lược FinOps "Hit and Run" siêu tiết kiệm.
 

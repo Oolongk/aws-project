@@ -34,7 +34,7 @@ Bây giờ, hãy mở **Terminal** (hoặc Command Prompt) tại đúng thư m�
 python truck_simulator.py
 ```
 
-Nếu mọi cấu hình chính xác, bạn sẽ thấy Terminal in ra thông báo kết nối thành công và liên tục đẩy dữ liệu GPS cùng nhiệt độ (từ 2°C - 8°C) lên AWS mỗi giây!
+Nếu mọi cấu hình chính xác, bạn sẽ thấy Terminal in ra thông báo kết nối thành công và liên tục đẩy dữ liệu GPS cùng nhiệt độ (dao động ngẫu nhiên từ 2°C - 10°C để kiểm thử cả ngưỡng vượt `> 8.0°C`) lên AWS mỗi giây!
 
 ![Chạy script Python](/aws-project/images/IoTSentinel/3-kiem-tra/run_script.png?featherlight=false&width=90pc)
 

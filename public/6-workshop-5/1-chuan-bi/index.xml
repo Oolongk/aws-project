@@ -9,6 +9,7 @@
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;Automation path
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;EventBridge Scheduler - - -→ Glue Python Shell Daily Ingestion
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;Glue Job State Change (SUCCEEDED) / S3 Raw - - -→ EventBridge Rule - - -→ Glue PySpark QMJ Transform
 &lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="data-contract"&gt;Data Contract&lt;/h2&gt;
 &lt;table&gt;
 	&lt;thead&gt;
@@ -127,7 +128,7 @@
 			&lt;tr&gt;
 					&lt;td&gt;&lt;code&gt;LambdaQMJLoaderRole&lt;/code&gt;&lt;/td&gt;
 					&lt;td&gt;Lambda được S3 trigger&lt;/td&gt;
-					&lt;td&gt;List/Get QMJ Parquet, &lt;code&gt;dynamodb:BatchWriteItem&lt;/code&gt;, CloudWatch Logs&lt;/td&gt;
+					&lt;td&gt;Đọc single-partition QMJ Parquet, &lt;code&gt;dynamodb:BatchWriteItem&lt;/code&gt;, CloudWatch Logs&lt;/td&gt;
 			&lt;/tr&gt;
 			&lt;tr&gt;
 					&lt;td&gt;&lt;code&gt;LambdaStockScreenerReaderRole&lt;/code&gt;&lt;/td&gt;

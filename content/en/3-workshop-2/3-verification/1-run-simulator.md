@@ -34,7 +34,7 @@ Now, open a **Terminal** (or Command Prompt) in the directory containing the `tr
 python truck_simulator.py
 ```
 
-If all settings are correct, you will see the Terminal print a successful connection message and continuously push GPS and temperature data (from 2°C - 8°C) to AWS every second!
+If all settings are correct, you will see the Terminal print a successful connection message and continuously push GPS and temperature data (randomly ranging between 2°C - 10°C so alerts `> 8.0°C` can trigger) to AWS every second!
 
 ![Run Python script](/aws-project/images/IoTSentinel/3-kiem-tra/run_script.png?featherlight=false&width=90pc)
 

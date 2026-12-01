@@ -16,7 +16,7 @@ In this project, we architect an end-to-end Big Data solution addressing key eng
 3. **Multi-tier Data Lake Architecture:** Establishing Bronze/Silver storage layers on Amazon S3 with temporal partitioning (`year/month/day`).
 4. **Serverless BI & Analytics:** Initializing schema-on-read metadata catalogs via Amazon Athena and building interactive real-time Business Intelligence dashboards on Amazon QuickSight.
 
-> **Version Note (Post-Review Optimization):** The system has been deployed, verified with real execution outputs (screenshots below), and cleaned up following FinOps guidelines. This updated revision optimizes both architecture diagrams and production code (switching to Claude 3 Haiku + SQS Fan-out in WS1, Stateful Cooldown in WS2, and Step Functions Polling + Partition Pruning in WS3) to permanently eliminate timeout bottlenecks, excess costs, and alert fatigue.
+> **Version Note (Post-Review Optimization):** The system has been deployed, verified with real execution outputs (screenshots below), and cleaned up following FinOps guidelines. This updated revision optimizes the architecture diagram and production code for Workshop 1 (standardizing on **Amazon Bedrock Claude 3 Haiku**, adding an **SQS DLQ** for `YoutubeVideoQueue`, and introducing an **SQS Fan-out queue `CommentBatchQueue`** at 50 comments/batch) to eliminate Lambda timeout bottlenecks and control AI inference costs.
 
 ---
 
@@ -44,10 +44,10 @@ Architected with a **100% Serverless mindset**, this solution maximizes both AWS
 | **AWS Lambda** | 3 functions: Producer, Ingestor, Transformer (~10,000 runs/mo, 256MB) | 1,000,000 requests & 400,000 GB-seconds/month free | **$0.00 USD** |
 | **Amazon DynamoDB** | Video ID deduplication table (On-Demand Mode, < 10 MB) | 25 GB Storage & 25 WCU/RCU permanently free | **$0.00 USD** |
 | **Amazon S3 Data Lake** | Bronze (Raw) & Silver (Processed) Layers (~300 MB) | 5 GB Standard Storage, 20,000 GET, 2,000 PUT | **$0.00 USD** |
-| **Amazon Bedrock (AI)** | Anthropic Claude 3.5 Haiku / Nova Micro (~2,000 comments = ~300K tokens) | $0.80 / 1M input tokens, $4.00 / 1M output tokens (or fallback = $0) | **~$0.30 – $0.50 USD** |
+| **Amazon Bedrock (AI)** | Anthropic **Claude 3 Haiku** (~2,000 comments = ~300K tokens) | $0.25 / 1M input tokens, $1.25 / 1M output tokens (or fallback = $0) | **~$0.15 – $0.30 USD** |
 | **Amazon Athena** | Ad-hoc SQL queries scanning partitioned S3 data (< 200 MB) | $5.00 / 1 TB scanned | **<$0.01 USD** |
 | **Amazon QuickSight** | 1 Author User building Business Intelligence Dashboards | 30-Day Free Trial for 1 Author User | **$0.00 USD** *(trial)* |
-| **TOTAL** | **Complete end-to-end AI sentiment pipeline** | | **~$0.30 – $0.50 USD / month** |
+| **TOTAL** | **Complete end-to-end AI sentiment pipeline** | | **~$0.15 – $0.30 USD / month** |
 
 > [!TIP]
 > **FinOps Highlight:** Decoupling the pipeline with **Amazon SQS** buffers input volume and controls Generative AI invocation costs through batching. When utilizing fallback keyword-based classification, operational maintenance cost is essentially **$0.00 USD**!

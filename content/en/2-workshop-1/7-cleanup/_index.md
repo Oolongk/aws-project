@@ -51,9 +51,9 @@ Access the following services in sequence and click Delete:
    - Go to **Tables**. Check the `YoutubeCommentsTracker` table -> Click **Delete**.
    - Do the same for the `YoutubeVideoBlacklist` table.
 2. **Amazon SQS:**
-   - Go to **Queues**. Check `YoutubeVideoQueue` -> Click **Delete**.
+   - Go to **Queues**. Check `YoutubeVideoQueue`, `CommentBatchQueue`, and `SQS DLQ` (if created) -> Click **Delete**.
 3. **AWS Lambda:**
-   - Go to **Functions**. Check all 3 functions: `Producer_Lambda`, `Consumer_Lambda`, `Transformer_Lambda`.
+   - Go to **Functions**. Check all 3 functions: `Producer_Lambda`, `Ingestor_Lambda`, `Transformer_Lambda`.
    - Click **Actions** -> Select **Delete**.
 4. **Amazon Athena (Optional):**
    - The original data on S3 has been deleted so the tables in Athena will also automatically become invalid. You can open the Query Editor and run the command `DROP DATABASE sentiment_db CASCADE;` to clean up the virtual schema.

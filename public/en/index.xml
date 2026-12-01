@@ -9,6 +9,7 @@
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;Automation path
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;EventBridge Scheduler - - -→ Glue Python Shell Daily Ingestion
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;Glue Job State Change (SUCCEEDED) / S3 Raw - - -→ EventBridge Rule - - -→ Glue PySpark QMJ Transform
 &lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="data-contract"&gt;Data Contract&lt;/h2&gt;
 &lt;table&gt;
 	&lt;thead&gt;
@@ -91,7 +92,7 @@
 			&lt;tr&gt;
 					&lt;td&gt;6&lt;/td&gt;
 					&lt;td&gt;Commit source code with sanitized secrets&lt;/td&gt;
-					&lt;td&gt;do does not commit &lt;code&gt;.env&lt;/code&gt; files or AWS Access Keys&lt;/td&gt;
+					&lt;td&gt;Do not commit &lt;code&gt;.env&lt;/code&gt; files or AWS Access Keys&lt;/td&gt;
 			&lt;/tr&gt;
 	&lt;/tbody&gt;
 &lt;/table&gt;</description></item><item><title>Create DynamoDB Table for QMJ Scores</title><link>https://Oolongk.github.io/aws-project/en/6-workshop-5/4-serving-layer/4.1-create-dynamodb-table/</link><pubDate>Mon, 06 Jul 2026 00:00:00 +0000</pubDate><guid>https://Oolongk.github.io/aws-project/en/6-workshop-5/4-serving-layer/4.1-create-dynamodb-table/</guid><description>&lt;p&gt;Lambda QMJ Loader writes one record per &lt;code&gt;ticker&lt;/code&gt; for each &lt;code&gt;as_of_date&lt;/code&gt;. Lambda Reader queries historical data by ticker using the Partition Key.&lt;/p&gt;
@@ -769,7 +770,7 @@
 			&lt;tr&gt;
 					&lt;td style="text-align: left"&gt;&lt;strong&gt;8&lt;/strong&gt;&lt;/td&gt;
 					&lt;td style="text-align: left"&gt;Configure target S3&lt;/td&gt;
-					&lt;td style="text-align: left"&gt;In the Destination settings section, select your S3 Bucket and enter Prefix as &lt;code&gt;data/&lt;/code&gt;. Click Create.&lt;/td&gt;
+					&lt;td style="text-align: left"&gt;In the Destination settings section, select your S3 Bucket and enter the Hive-style &lt;strong&gt;S3 bucket prefix&lt;/strong&gt;: &lt;code&gt;data/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/hour=!{timestamp:HH}/&lt;/code&gt; (matching the 4 Athena partition columns &lt;code&gt;year&lt;/code&gt;, &lt;code&gt;month&lt;/code&gt;, &lt;code&gt;day&lt;/code&gt;, &lt;code&gt;hour&lt;/code&gt;). Click Create.&lt;/td&gt;
 			&lt;/tr&gt;
 	&lt;/tbody&gt;
 &lt;/table&gt;
@@ -906,7 +907,7 @@
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;PATH_TO_ROOT_CA &lt;span style="color:#f92672"&gt;=&lt;/span&gt; &lt;span style="color:#e6db74"&gt;&amp;#34;certs/AmazonRootCA1.pem&amp;#34;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;PATH_TO_CERT &lt;span style="color:#f92672"&gt;=&lt;/span&gt; &lt;span style="color:#e6db74"&gt;&amp;#34;certs/128eb8547f...-certificate.pem.crt&amp;#34;&lt;/span&gt; &lt;span style="color:#75715e"&gt;# Update to your file name&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;PATH_TO_PRIVATE_KEY &lt;span style="color:#f92672"&gt;=&lt;/span&gt; &lt;span style="color:#e6db74"&gt;&amp;#34;certs/128eb8547f...-private.pem.key&amp;#34;&lt;/span&gt; &lt;span style="color:#75715e"&gt;# Update to your file name&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;Save the file.&lt;/p&gt;</description></item><item><title>Analyze &amp; Implement QMJ PySpark Transformation</title><link>https://Oolongk.github.io/aws-project/en/6-workshop-5/3-processing-layer/3.2-qmj-pyspark-transformation/</link><pubDate>Mon, 06 Jul 2026 00:00:00 +0000</pubDate><guid>https://Oolongk.github.io/aws-project/en/6-workshop-5/3-processing-layer/3.2-qmj-pyspark-transformation/</guid><description>&lt;p&gt;The current transformation logic reads S3 Raw data and writes S3 Processed data without writing directly to DynamoDB; Chapter 4 handles DynamoDB publishing via Lambda triggers.&lt;/p&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;Save the file.&lt;/p&gt;</description></item><item><title>Analyze &amp; Implement QMJ PySpark Transformation</title><link>https://Oolongk.github.io/aws-project/en/6-workshop-5/3-processing-layer/3.2-qmj-pyspark-transformation/</link><pubDate>Mon, 06 Jul 2026 00:00:00 +0000</pubDate><guid>https://Oolongk.github.io/aws-project/en/6-workshop-5/3-processing-layer/3.2-qmj-pyspark-transformation/</guid><description>&lt;p&gt;The current transformation logic reads S3 Raw data and writes S3 Processed partitions (&lt;code&gt;as_of_date=YYYY-MM-DD/&lt;/code&gt;) without writing directly to DynamoDB; in Chapter 4, &lt;strong&gt;Lambda QMJ Loader&lt;/strong&gt; receives S3 &lt;code&gt;ObjectCreated&lt;/code&gt; events to ingest Processed Parquet files into DynamoDB (Section 6.4.2).&lt;/p&gt;
 &lt;h2 id="seven-stages-in-source-logs"&gt;Seven Stages in Source Logs&lt;/h2&gt;
 &lt;table&gt;
 	&lt;thead&gt;
@@ -964,31 +965,9 @@
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;qmj_safety = average(safety_volatility_score, safety_debt_score)
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;qmj_score = average(qmj_profitability, qmj_growth, qmj_safety)
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;&lt;code&gt;value_recent_score&lt;/code&gt; and &lt;code&gt;momentum_recent_score&lt;/code&gt; are computed and exported, but do not participate in the current &lt;code&gt;qmj_score&lt;/code&gt; formula.&lt;/p&gt;</description></item><item><title>Create Lambda QMJ Loader with S3 Trigger</title><link>https://Oolongk.github.io/aws-project/en/6-workshop-5/4-serving-layer/4.2-create-s3-triggered-lambda-loader/</link><pubDate>Mon, 06 Jul 2026 00:00:00 +0000</pubDate><guid>https://Oolongk.github.io/aws-project/en/6-workshop-5/4-serving-layer/4.2-create-s3-triggered-lambda-loader/</guid><description>&lt;p&gt;&lt;code&gt;qmj_transform.py&lt;/code&gt; outputs Parquet files to &lt;code&gt;processed_qmj/as_of_date=YYYY-MM-DD/&lt;/code&gt;. This section configures Lambda QMJ Loader to ingest newly processed files.&lt;/p&gt;
-&lt;p&gt;This Lambda function operates in two modes:&lt;/p&gt;
-&lt;table&gt;
-	&lt;thead&gt;
-			&lt;tr&gt;
-					&lt;th&gt;Mode&lt;/th&gt;
-					&lt;th&gt;Invocation Method&lt;/th&gt;
-					&lt;th&gt;Purpose&lt;/th&gt;
-			&lt;/tr&gt;
-	&lt;/thead&gt;
-	&lt;tbody&gt;
-			&lt;tr&gt;
-					&lt;td&gt;&lt;code&gt;s3_trigger&lt;/code&gt;&lt;/td&gt;
-					&lt;td&gt;S3 automatically sends event notifications when new &lt;code&gt;.parquet&lt;/code&gt; files arrive&lt;/td&gt;
-					&lt;td&gt;Ingests new incremental output from Glue PySpark&lt;/td&gt;
-			&lt;/tr&gt;
-			&lt;tr&gt;
-					&lt;td&gt;&lt;code&gt;backfill&lt;/code&gt;&lt;/td&gt;
-					&lt;td&gt;Lambda Test Event or Invoke API&lt;/td&gt;
-					&lt;td&gt;Scans the entire &lt;code&gt;processed_qmj/&lt;/code&gt; directory and loads historical QMJ scores&lt;/td&gt;
-			&lt;/tr&gt;
-	&lt;/tbody&gt;
-&lt;/table&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;&lt;code&gt;value_recent_score&lt;/code&gt; and &lt;code&gt;momentum_recent_score&lt;/code&gt; are computed and exported, but do not participate in the current &lt;code&gt;qmj_score&lt;/code&gt; formula.&lt;/p&gt;</description></item><item><title>Create Lambda QMJ Loader with S3 Trigger</title><link>https://Oolongk.github.io/aws-project/en/6-workshop-5/4-serving-layer/4.2-create-s3-triggered-lambda-loader/</link><pubDate>Mon, 06 Jul 2026 00:00:00 +0000</pubDate><guid>https://Oolongk.github.io/aws-project/en/6-workshop-5/4-serving-layer/4.2-create-s3-triggered-lambda-loader/</guid><description>&lt;p&gt;&lt;code&gt;qmj_transform.py&lt;/code&gt; outputs Parquet files to &lt;code&gt;processed_qmj/as_of_date=YYYY-MM-DD/&lt;/code&gt;. This section configures &lt;strong&gt;Lambda QMJ Loader&lt;/strong&gt; using &lt;strong&gt;Single-Partition Load&lt;/strong&gt;: each invocation processes only the specific &lt;code&gt;.parquet&lt;/code&gt; partition triggered by S3 &lt;code&gt;ObjectCreated&lt;/code&gt; events (via &lt;code&gt;awswrangler&lt;/code&gt; + batch write to DynamoDB).&lt;/p&gt;
 &lt;blockquote&gt;
-&lt;p&gt;&lt;strong&gt;Architectural Principle – Source Boundary.&lt;/strong&gt; This is not a Glue Publisher Job. S3 is the event source, Lambda is the compute layer that loads the Serving Store, and DynamoDB is the read-optimized projection for the website.&lt;/p&gt;</description></item><item><title>Create S3 Data Zones</title><link>https://Oolongk.github.io/aws-project/en/6-workshop-5/1-preparation/1.2-create-s3-data-zones/</link><pubDate>Mon, 06 Jul 2026 00:00:00 +0000</pubDate><guid>https://Oolongk.github.io/aws-project/en/6-workshop-5/1-preparation/1.2-create-s3-data-zones/</guid><description>&lt;p&gt;Create three separate S3 buckets: Raw, Processed, and Static Website. Raw and Processed buckets remain non-public; the Website bucket is publicly exposed via CloudFront/S3 website hosting.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Architectural Principle – Historical Backfill &amp;amp; Lambda Timeout:&lt;/strong&gt; Never scan all historical partitions under &lt;code&gt;processed_qmj/&lt;/code&gt; inside a single Lambda invocation (which risks hitting Lambda&amp;rsquo;s 15-minute timeout as history grows). For multi-date historical backfills, use &lt;strong&gt;AWS Step Functions Distributed &lt;code&gt;Map&lt;/code&gt; State&lt;/strong&gt; (fanning out one independent Lambda invocation per &lt;code&gt;as_of_date&lt;/code&gt;), an &lt;strong&gt;AWS Glue Job&lt;/strong&gt;, or &lt;strong&gt;Amazon DynamoDB Import from Amazon S3&lt;/strong&gt;.&lt;/p&gt;</description></item><item><title>Create S3 Data Zones</title><link>https://Oolongk.github.io/aws-project/en/6-workshop-5/1-preparation/1.2-create-s3-data-zones/</link><pubDate>Mon, 06 Jul 2026 00:00:00 +0000</pubDate><guid>https://Oolongk.github.io/aws-project/en/6-workshop-5/1-preparation/1.2-create-s3-data-zones/</guid><description>&lt;p&gt;Create three separate S3 buckets: Raw, Processed, and Static Website. Raw and Processed buckets remain non-public; the Website bucket is publicly exposed via CloudFront/S3 website hosting.&lt;/p&gt;
 &lt;h2 id="create-buckets"&gt;Create Buckets&lt;/h2&gt;
 &lt;table&gt;
 	&lt;thead&gt;
@@ -1068,7 +1047,7 @@
 			&lt;tr&gt;
 					&lt;td&gt;3&lt;/td&gt;
 					&lt;td&gt;Lambda Reader&lt;/td&gt;
-					&lt;td&gt;Delete &lt;code&gt;stock-screener-reader&lt;/code&gt; sau API Gateway&lt;/td&gt;
+					&lt;td&gt;Delete &lt;code&gt;stock-screener-reader&lt;/code&gt; after API Gateway&lt;/td&gt;
 			&lt;/tr&gt;
 			&lt;tr&gt;
 					&lt;td&gt;4&lt;/td&gt;
@@ -1510,7 +1489,7 @@
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;PATH_TO_CERT &lt;span style="color:#f92672"&gt;=&lt;/span&gt; &lt;span style="color:#e6db74"&gt;&amp;#34;certs/your-certificate.pem.crt&amp;#34;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;PATH_TO_PRIVATE_KEY &lt;span style="color:#f92672"&gt;=&lt;/span&gt; &lt;span style="color:#e6db74"&gt;&amp;#34;certs/your-private.pem.key&amp;#34;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;CLIENT_ID &lt;span style="color:#f92672"&gt;=&lt;/span&gt; &lt;span style="color:#e6db74"&gt;&amp;#34;Vaccine_Fleet_Simulator&amp;#34;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;CLIENT_ID &lt;span style="color:#f92672"&gt;=&lt;/span&gt; &lt;span style="color:#e6db74"&gt;&amp;#34;truck_fleet_simulator&amp;#34;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;TOPIC &lt;span style="color:#f92672"&gt;=&lt;/span&gt; &lt;span style="color:#e6db74"&gt;&amp;#34;telemetry/trucks&amp;#34;&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#75715e"&gt;# Create a simulated list of 10 trucks with origin coordinates&lt;/span&gt;
@@ -1536,7 +1515,7 @@
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#75715e"&gt;# Generate random data for temperature and position&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; data &lt;span style="color:#f92672"&gt;=&lt;/span&gt; {
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#e6db74"&gt;&amp;#34;truck_id&amp;#34;&lt;/span&gt;: truck[&lt;span style="color:#e6db74"&gt;&amp;#34;id&amp;#34;&lt;/span&gt;],
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#e6db74"&gt;&amp;#34;temperature&amp;#34;&lt;/span&gt;: round(random&lt;span style="color:#f92672"&gt;.&lt;/span&gt;uniform(&lt;span style="color:#ae81ff"&gt;2.0&lt;/span&gt;, &lt;span style="color:#ae81ff"&gt;8.0&lt;/span&gt;), &lt;span style="color:#ae81ff"&gt;2&lt;/span&gt;),
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#e6db74"&gt;&amp;#34;temperature&amp;#34;&lt;/span&gt;: round(random&lt;span style="color:#f92672"&gt;.&lt;/span&gt;uniform(&lt;span style="color:#ae81ff"&gt;2.0&lt;/span&gt;, &lt;span style="color:#ae81ff"&gt;10.0&lt;/span&gt;), &lt;span style="color:#ae81ff"&gt;2&lt;/span&gt;),
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#e6db74"&gt;&amp;#34;latitude&amp;#34;&lt;/span&gt;: round(truck[&lt;span style="color:#e6db74"&gt;&amp;#34;lat&amp;#34;&lt;/span&gt;] &lt;span style="color:#f92672"&gt;+&lt;/span&gt; random&lt;span style="color:#f92672"&gt;.&lt;/span&gt;uniform(&lt;span style="color:#f92672"&gt;-&lt;/span&gt;&lt;span style="color:#ae81ff"&gt;0.001&lt;/span&gt;, &lt;span style="color:#ae81ff"&gt;0.001&lt;/span&gt;), &lt;span style="color:#ae81ff"&gt;6&lt;/span&gt;),
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#e6db74"&gt;&amp;#34;longitude&amp;#34;&lt;/span&gt;: round(truck[&lt;span style="color:#e6db74"&gt;&amp;#34;lon&amp;#34;&lt;/span&gt;] &lt;span style="color:#f92672"&gt;+&lt;/span&gt; random&lt;span style="color:#f92672"&gt;.&lt;/span&gt;uniform(&lt;span style="color:#f92672"&gt;-&lt;/span&gt;&lt;span style="color:#ae81ff"&gt;0.001&lt;/span&gt;, &lt;span style="color:#ae81ff"&gt;0.001&lt;/span&gt;), &lt;span style="color:#ae81ff"&gt;6&lt;/span&gt;),
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#e6db74"&gt;&amp;#34;timestamp_ms&amp;#34;&lt;/span&gt;: int(time&lt;span style="color:#f92672"&gt;.&lt;/span&gt;time() &lt;span style="color:#f92672"&gt;*&lt;/span&gt; &lt;span style="color:#ae81ff"&gt;1000&lt;/span&gt;)
@@ -1574,7 +1553,7 @@
 			&lt;tr&gt;
 					&lt;td&gt;&lt;code&gt;LambdaQMJLoaderRole&lt;/code&gt;&lt;/td&gt;
 					&lt;td&gt;Lambda S3 trigger&lt;/td&gt;
-					&lt;td&gt;List/Get QMJ Parquet, &lt;code&gt;dynamodb:BatchWriteItem&lt;/code&gt;, CloudWatch Logs&lt;/td&gt;
+					&lt;td&gt;Read single-partition QMJ Parquet, &lt;code&gt;dynamodb:BatchWriteItem&lt;/code&gt;, CloudWatch Logs&lt;/td&gt;
 			&lt;/tr&gt;
 			&lt;tr&gt;
 					&lt;td&gt;&lt;code&gt;LambdaStockScreenerReaderRole&lt;/code&gt;&lt;/td&gt;
@@ -1853,7 +1832,7 @@
 			&lt;/tr&gt;
 	&lt;/tbody&gt;
 &lt;/table&gt;
-&lt;p&gt;&lt;strong&gt;Upgraded PySpark Source Code (&lt;code&gt;dota2_etl_job_v2.py&lt;/code&gt;):&lt;/strong&gt;&lt;/p&gt;</description></item><item><title>Set up SNS Notification Channel</title><link>https://Oolongk.github.io/aws-project/en/4-workshop-3/1-preparation/1.3-sns-nofitication/</link><pubDate>Thu, 25 Jun 2026 00:00:00 +0000</pubDate><guid>https://Oolongk.github.io/aws-project/en/4-workshop-3/1-preparation/1.3-sns-nofitication/</guid><description>&lt;p&gt;A complete automated system must have the ability to self-report results (Self-reporting). We will set up &lt;strong&gt;Amazon SNS (Simple Notification Service)&lt;/strong&gt; to send an Email immediately when the data pipeline finishes running.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Upgraded PySpark Source Code (&lt;code&gt;dota2_etl_job_v2.py&lt;/code&gt;):&lt;/strong&gt;&lt;/p&gt;</description></item><item><title>Set up SNS Notification Channel</title><link>https://Oolongk.github.io/aws-project/en/4-workshop-3/1-preparation/1.3-sns-notification/</link><pubDate>Thu, 25 Jun 2026 00:00:00 +0000</pubDate><guid>https://Oolongk.github.io/aws-project/en/4-workshop-3/1-preparation/1.3-sns-notification/</guid><description>&lt;p&gt;A complete automated system must have the ability to self-report results (Self-reporting). We will set up &lt;strong&gt;Amazon SNS (Simple Notification Service)&lt;/strong&gt; to send an Email immediately when the data pipeline finishes running.&lt;/p&gt;
 &lt;h4 id="setup-steps"&gt;Setup steps&lt;/h4&gt;
 &lt;ol&gt;
 &lt;li&gt;Access the &lt;strong&gt;Amazon SNS&lt;/strong&gt; service, select &lt;strong&gt;Topics&lt;/strong&gt; on the left menu and click &lt;strong&gt;Create topic&lt;/strong&gt;.&lt;/li&gt;

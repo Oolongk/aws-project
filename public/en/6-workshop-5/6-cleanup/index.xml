@@ -36,7 +36,7 @@
 			&lt;tr&gt;
 					&lt;td&gt;6&lt;/td&gt;
 					&lt;td&gt;Commit source code with sanitized secrets&lt;/td&gt;
-					&lt;td&gt;do does not commit &lt;code&gt;.env&lt;/code&gt; files or AWS Access Keys&lt;/td&gt;
+					&lt;td&gt;Do not commit &lt;code&gt;.env&lt;/code&gt; files or AWS Access Keys&lt;/td&gt;
 			&lt;/tr&gt;
 	&lt;/tbody&gt;
 &lt;/table&gt;</description></item><item><title>Delete AWS Resources</title><link>https://Oolongk.github.io/aws-project/en/6-workshop-5/6-cleanup/6.2-delete-aws-resources/</link><pubDate>Mon, 06 Jul 2026 00:00:00 +0000</pubDate><guid>https://Oolongk.github.io/aws-project/en/6-workshop-5/6-cleanup/6.2-delete-aws-resources/</guid><description>&lt;p&gt;Delete resources in reverse-dependency order from public endpoints back to storage.&lt;/p&gt;
@@ -62,7 +62,7 @@
 			&lt;tr&gt;
 					&lt;td&gt;3&lt;/td&gt;
 					&lt;td&gt;Lambda Reader&lt;/td&gt;
-					&lt;td&gt;Delete &lt;code&gt;stock-screener-reader&lt;/code&gt; sau API Gateway&lt;/td&gt;
+					&lt;td&gt;Delete &lt;code&gt;stock-screener-reader&lt;/code&gt; after API Gateway&lt;/td&gt;
 			&lt;/tr&gt;
 			&lt;tr&gt;
 					&lt;td&gt;4&lt;/td&gt;

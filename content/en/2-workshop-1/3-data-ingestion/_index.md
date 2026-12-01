@@ -51,6 +51,10 @@ SQS (Simple Queue Service) acts as a shock absorber. If YouTube returns too many
 
 ![Live YoutubeVideoQueue Details and Access Policy](/aws-project/images/youtube/3-Thu-thap-du-lieu/SQS-Queue-Details.png)
 
+7. **Add SQS DLQ & Fan-out Queue (`CommentBatchQueue`):**
+   - Enable a **Dead-letter queue** (`SQS DLQ`) on `YoutubeVideoQueue` to isolate failed video jobs after 3 retries.
+   - Create a second Standard Queue named **`CommentBatchQueue`** (set *Visibility timeout* to `360 seconds`) to buffer `50-comment/batch` payloads from `Ingestor_Lambda` for parallel **SQS Fan-out** into `Transformer_Lambda`. Copy the URL of `CommentBatchQueue` for Step 4.
+
 ---
 
 ### Step 3: Build Producer Lambda
@@ -142,49 +146,61 @@ This function is automatically triggered every time a message arrives in SQS. It
 3. Set the **timeout** (3-5 minutes) to give **Ingestor** enough running time.
 ![Timeout](/aws-project/images/youtube/3-Thu-thap-du-lieu/Lambda-Ingestor-1-1.png)
 
-4. Paste the scraping code below:
+4. Paste the optimized scraping code below (set the `COMMENT_BATCH_QUEUE_URL` environment variable or fill in your `CommentBatchQueue` URL):
 
 ```python
 import json
 import boto3
 import urllib.request
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 
 s3 = boto3.client('s3')
+sqs = boto3.client('sqs')
 dynamodb = boto3.resource('dynamodb')
 tracker_table = dynamodb.Table('YoutubeCommentsTracker')
 blacklist_table = dynamodb.Table('YoutubeVideoBlacklist')
 
-BUCKET_NAME = 'social-sentiment-datalake-khanh' # Replace with your Bucket name
+BUCKET_NAME = 'social-sentiment-datalake-khanh'  # Replace with your Bucket name
+COMMENT_BATCH_QUEUE_URL = os.environ.get(
+    'COMMENT_BATCH_QUEUE_URL',
+    'https://sqs.ap-southeast-1.amazonaws.com/YOUR_ACCOUNT_ID/CommentBatchQueue'
+)
+BATCH_SIZE = 50
+
+
+def chunk_list(items, size):
+    for i in range(0, len(items), size):
+        yield items[i:i + size]
+
 
 def get_comments_for_video(api_key, video_id, target_new_comments=50, max_pages=10):
     new_items = []
     next_page_token = ""
     pages_searched = 0
-    
+
     # Loop deep until 50 new comments are found OR all pages are exhausted
     while len(new_items) < target_new_comments and pages_searched < max_pages:
         url = f"https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&videoId={video_id}&key={api_key}&maxResults=50"
         if next_page_token:
             url += f"&pageToken={next_page_token}"
-            
+
         try:
             req = urllib.request.Request(url)
             with urllib.request.urlopen(req) as response:
                 data = json.loads(response.read().decode('utf-8'))
-                
+
             items = data.get('items', [])
             if not items:
-                break 
-                
+                break
+
             for item in items:
                 if len(new_items) >= target_new_comments:
                     break
-                    
+
                 comment_id = item['id']
                 db_response = tracker_table.get_item(Key={'comment_id': comment_id})
-                
+
                 # Only process if comment has never existed in Tracker (Deduplication)
                 if 'Item' not in db_response:
                     snippet = item['snippet']['topLevelComment']['snippet']
@@ -196,37 +212,54 @@ def get_comments_for_video(api_key, video_id, target_new_comments=50, max_pages=
                     })
                     # Mark as scraped in DB
                     tracker_table.put_item(Item={'comment_id': comment_id, 'video_id': video_id})
-                    
+
             next_page_token = data.get('nextPageToken')
             pages_searched += 1
             if not next_page_token:
                 break
-                
+
         except Exception as e:
             if pages_searched == 0:
                 blacklist_table.put_item(Item={'video_id': video_id, 'reason': str(e)})
-            break 
-            
+            break
+
     return {"video_id": video_id, "items": new_items}
+
 
 def lambda_handler(event, context):
     API_KEY = os.environ.get('YOUTUBE_API_KEY')
-    
+    batches_pushed = 0
+
     for record in event['Records']:
         body = json.loads(record['body'])
         vid = body['video_id']
-        
-        payload = get_comments_for_video(API_KEY, vid) 
-        
-        # Only save S3 file if there is actually NEW data
+
+        payload = get_comments_for_video(API_KEY, vid)
+
+        # Save raw JSON to S3 and push 50-comment batches to CommentBatchQueue (SQS Fan-out)
         if len(payload['items']) > 0:
-            now = datetime.now()
+            now = datetime.now(timezone.utc)
+            date_prefix = f"year={now.year}/month={now.strftime('%m')}/day={now.strftime('%d')}"
             file_name = f"comments_{vid}_{int(now.timestamp())}.json"
-            s3_key = f"raw_data/year={now.year}/month={now.strftime('%m')}/day={now.strftime('%d')}/{file_name}"
-            
+            s3_key = f"raw_data/{date_prefix}/{file_name}"
+
             s3.put_object(Bucket=BUCKET_NAME, Key=s3_key, Body=json.dumps(payload, ensure_ascii=False))
-            
-    return {'statusCode': 200, 'body': "Consumer processing complete."}
+
+            for batch_idx, comment_batch in enumerate(chunk_list(payload['items'], BATCH_SIZE), start=1):
+                batch_msg = {
+                    "video_id": vid,
+                    "bucket": BUCKET_NAME,
+                    "date_prefix": date_prefix,
+                    "batch_index": batch_idx,
+                    "items": comment_batch,
+                }
+                sqs.send_message(
+                    QueueUrl=COMMENT_BATCH_QUEUE_URL,
+                    MessageBody=json.dumps(batch_msg, ensure_ascii=False)
+                )
+                batches_pushed += 1
+
+    return {'statusCode': 200, 'body': f"Ingestor complete: pushed {batches_pushed} batches to CommentBatchQueue."}
 ```
 
 ---

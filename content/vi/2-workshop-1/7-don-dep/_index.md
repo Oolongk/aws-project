@@ -51,9 +51,9 @@ Lần lượt truy cập vào các dịch vụ sau và nhấn Delete:
    - Vào mục **Tables**. Tích chọn bảng `YoutubeCommentsTracker` -> Bấm **Delete**.
    - Làm tương tự với bảng `YoutubeVideoBlacklist`.
 2. **Amazon SQS:**
-   - Vào mục **Queues**. Tích chọn `YoutubeVideoQueue` -> Bấm **Delete**.
+   - Vào mục **Queues**. Tích chọn `YoutubeVideoQueue`, `CommentBatchQueue` và `SQS DLQ` (nếu có) -> Bấm **Delete**.
 3. **AWS Lambda:**
-   - Vào mục **Functions**. Tích chọn cả 3 hàm: `Producer_Lambda`, `Consumer_Lambda`, `Transformer_Lambda`.
+   - Vào mục **Functions**. Tích chọn cả 3 hàm: `Producer_Lambda`, `Ingestor_Lambda`, `Transformer_Lambda`.
    - Bấm **Actions** -> Chọn **Delete**.
 4. **Amazon Athena (Tùy chọn):**
    - Dữ liệu gốc trên S3 đã bị xóa nên các bảng trong Athena cũng sẽ tự động mất tác dụng. Bạn có thể mở Query Editor và chạy lệnh `DROP DATABASE sentiment_db CASCADE;` để dọn dẹp nốt lược đồ ảo.

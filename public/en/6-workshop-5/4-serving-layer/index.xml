@@ -54,31 +54,9 @@
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#f92672"&gt;&amp;#34;qmj_safety&amp;#34;&lt;/span&gt;: &lt;span style="color:#ae81ff"&gt;88.14&lt;/span&gt;,
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#f92672"&gt;&amp;#34;momentum_recent_score&amp;#34;&lt;/span&gt;: &lt;span style="color:#ae81ff"&gt;63.45&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;}
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;</description></item><item><title>Create Lambda QMJ Loader with S3 Trigger</title><link>https://Oolongk.github.io/aws-project/en/6-workshop-5/4-serving-layer/4.2-create-s3-triggered-lambda-loader/</link><pubDate>Mon, 06 Jul 2026 00:00:00 +0000</pubDate><guid>https://Oolongk.github.io/aws-project/en/6-workshop-5/4-serving-layer/4.2-create-s3-triggered-lambda-loader/</guid><description>&lt;p&gt;&lt;code&gt;qmj_transform.py&lt;/code&gt; outputs Parquet files to &lt;code&gt;processed_qmj/as_of_date=YYYY-MM-DD/&lt;/code&gt;. This section configures Lambda QMJ Loader to ingest newly processed files.&lt;/p&gt;
-&lt;p&gt;This Lambda function operates in two modes:&lt;/p&gt;
-&lt;table&gt;
-	&lt;thead&gt;
-			&lt;tr&gt;
-					&lt;th&gt;Mode&lt;/th&gt;
-					&lt;th&gt;Invocation Method&lt;/th&gt;
-					&lt;th&gt;Purpose&lt;/th&gt;
-			&lt;/tr&gt;
-	&lt;/thead&gt;
-	&lt;tbody&gt;
-			&lt;tr&gt;
-					&lt;td&gt;&lt;code&gt;s3_trigger&lt;/code&gt;&lt;/td&gt;
-					&lt;td&gt;S3 automatically sends event notifications when new &lt;code&gt;.parquet&lt;/code&gt; files arrive&lt;/td&gt;
-					&lt;td&gt;Ingests new incremental output from Glue PySpark&lt;/td&gt;
-			&lt;/tr&gt;
-			&lt;tr&gt;
-					&lt;td&gt;&lt;code&gt;backfill&lt;/code&gt;&lt;/td&gt;
-					&lt;td&gt;Lambda Test Event or Invoke API&lt;/td&gt;
-					&lt;td&gt;Scans the entire &lt;code&gt;processed_qmj/&lt;/code&gt; directory and loads historical QMJ scores&lt;/td&gt;
-			&lt;/tr&gt;
-	&lt;/tbody&gt;
-&lt;/table&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;</description></item><item><title>Create Lambda QMJ Loader with S3 Trigger</title><link>https://Oolongk.github.io/aws-project/en/6-workshop-5/4-serving-layer/4.2-create-s3-triggered-lambda-loader/</link><pubDate>Mon, 06 Jul 2026 00:00:00 +0000</pubDate><guid>https://Oolongk.github.io/aws-project/en/6-workshop-5/4-serving-layer/4.2-create-s3-triggered-lambda-loader/</guid><description>&lt;p&gt;&lt;code&gt;qmj_transform.py&lt;/code&gt; outputs Parquet files to &lt;code&gt;processed_qmj/as_of_date=YYYY-MM-DD/&lt;/code&gt;. This section configures &lt;strong&gt;Lambda QMJ Loader&lt;/strong&gt; using &lt;strong&gt;Single-Partition Load&lt;/strong&gt;: each invocation processes only the specific &lt;code&gt;.parquet&lt;/code&gt; partition triggered by S3 &lt;code&gt;ObjectCreated&lt;/code&gt; events (via &lt;code&gt;awswrangler&lt;/code&gt; + batch write to DynamoDB).&lt;/p&gt;
 &lt;blockquote&gt;
-&lt;p&gt;&lt;strong&gt;Architectural Principle – Source Boundary.&lt;/strong&gt; This is not a Glue Publisher Job. S3 is the event source, Lambda is the compute layer that loads the Serving Store, and DynamoDB is the read-optimized projection for the website.&lt;/p&gt;</description></item><item><title>Create Lambda Reader API</title><link>https://Oolongk.github.io/aws-project/en/6-workshop-5/4-serving-layer/4.3-build-lambda-reader-api/</link><pubDate>Mon, 06 Jul 2026 00:00:00 +0000</pubDate><guid>https://Oolongk.github.io/aws-project/en/6-workshop-5/4-serving-layer/4.3-build-lambda-reader-api/</guid><description>&lt;p&gt;Lambda Reader is a standalone Lambda function distinct from Lambda QMJ Loader. It receives &lt;code&gt;ticker&lt;/code&gt; requests from API Gateway and queries DynamoDB.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Architectural Principle – Historical Backfill &amp;amp; Lambda Timeout:&lt;/strong&gt; Never scan all historical partitions under &lt;code&gt;processed_qmj/&lt;/code&gt; inside a single Lambda invocation (which risks hitting Lambda&amp;rsquo;s 15-minute timeout as history grows). For multi-date historical backfills, use &lt;strong&gt;AWS Step Functions Distributed &lt;code&gt;Map&lt;/code&gt; State&lt;/strong&gt; (fanning out one independent Lambda invocation per &lt;code&gt;as_of_date&lt;/code&gt;), an &lt;strong&gt;AWS Glue Job&lt;/strong&gt;, or &lt;strong&gt;Amazon DynamoDB Import from Amazon S3&lt;/strong&gt;.&lt;/p&gt;</description></item><item><title>Create Lambda Reader API</title><link>https://Oolongk.github.io/aws-project/en/6-workshop-5/4-serving-layer/4.3-build-lambda-reader-api/</link><pubDate>Mon, 06 Jul 2026 00:00:00 +0000</pubDate><guid>https://Oolongk.github.io/aws-project/en/6-workshop-5/4-serving-layer/4.3-build-lambda-reader-api/</guid><description>&lt;p&gt;Lambda Reader is a standalone Lambda function distinct from Lambda QMJ Loader. It receives &lt;code&gt;ticker&lt;/code&gt; requests from API Gateway and queries DynamoDB.&lt;/p&gt;
 &lt;table&gt;
 	&lt;thead&gt;
 			&lt;tr&gt;

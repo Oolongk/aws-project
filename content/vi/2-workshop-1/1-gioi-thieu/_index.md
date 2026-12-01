@@ -21,7 +21,7 @@ Hệ thống được thiết kế theo mô hình **Event-Driven Architecture** 
     
 
 ### Điểm nhấn công nghệ
-* **AWS Lambda:** Chạy code Python serverless.
-* **Amazon Bedrock (Claude 3):** Trí tuệ nhân tạo để đọc hiểu ngôn ngữ tự nhiên.
-* **Amazon S3:** Data Lake lưu trữ dữ liệu.
-* **Kỹ thuật "Traffic Cop":** Kiểm soát luồng dữ liệu để tránh sập API.
+* **AWS Lambda & Amazon SQS Fan-out:** Tách rời `Producer_Lambda` → `YoutubeVideoQueue` (kèm `SQS DLQ`) → `Ingestor_Lambda` (vai trò Consumer) lưu Raw JSON xuống S3 và chia lô `50 bình luận/batch` đẩy qua `CommentBatchQueue` để `Transformer_Lambda` xử lý song song.
+* **Amazon Bedrock (Claude 3 Haiku):** Trí tuệ nhân tạo đọc hiểu ngữ cảnh, tiếng lóng và tóm tắt cảm xúc đa ngôn ngữ với chi phí tối ưu.
+* **Amazon S3 & DynamoDB:** Data Lake lưu trữ phân vùng `raw_data/` & `processed_data/` cùng bảng chống trùng lặp bình luận/video.
+* **Kỹ thuật "Traffic Cop":** Kiểm soát luồng dữ liệu qua SQS và giới hạn lô để tránh cạn quota YouTube API và timeout Lambda.
