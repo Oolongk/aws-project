@@ -18,6 +18,8 @@ The system is designed following the **Event-Driven Architecture** and Zero-ETL 
 2. **Orchestration & ETL Layer:** Orchestrates the entire workflow, completely resolving "Race Condition" errors between services, and invokes Serverless SQL to transform data into standard formats for AI.
 3. **Storage & AI Layer:** Stores massive amounts of data on a Data Lake and trains an Artificial Intelligence model (Recommender System) with a strict cost management strategy.
 
+> **Version Note (Post-Review Optimization):** The system has been deployed, verified with real execution outputs (screenshots in the Verification section), and cleaned up following FinOps guidelines. This updated revision optimizes both architecture diagrams and production code (switching to Claude 3 Haiku + SQS Fan-out in WS1, Stateful Cooldown in WS2, and Step Functions Polling + Partition Pruning in WS3) to permanently eliminate timeout bottlenecks, excess costs, and alert fatigue.
+
 ![Clickstream system architecture diagram](/aws-project/images/Clickstream/Clicksteam-Diagram.png?featherlight=false&width=90pc)
 
 ### Technology Highlights

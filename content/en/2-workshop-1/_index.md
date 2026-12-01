@@ -16,6 +16,8 @@ In this project, we architect an end-to-end Big Data solution addressing key eng
 3. **Multi-tier Data Lake Architecture:** Establishing Bronze/Silver storage layers on Amazon S3 with temporal partitioning (`year/month/day`).
 4. **Serverless BI & Analytics:** Initializing schema-on-read metadata catalogs via Amazon Athena and building interactive real-time Business Intelligence dashboards on Amazon QuickSight.
 
+> **Version Note (Post-Review Optimization):** The system has been deployed, verified with real execution outputs (screenshots below), and cleaned up following FinOps guidelines. This updated revision optimizes both architecture diagrams and production code (switching to Claude 3 Haiku + SQS Fan-out in WS1, Stateful Cooldown in WS2, and Step Functions Polling + Partition Pruning in WS3) to permanently eliminate timeout bottlenecks, excess costs, and alert fatigue.
+
 ---
 
 ### Live System Demonstration (Interactive BI Dashboard)

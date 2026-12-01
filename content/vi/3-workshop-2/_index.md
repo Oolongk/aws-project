@@ -17,6 +17,8 @@ Hệ thống được thiết kế theo mô hình **Event-Driven Architecture** 
 2.  **Processing & Buffering Layer:** Đệm luồng dữ liệu khổng lồ và xử lý logic tự động để phát hiện bất thường.
 3.  **Storage & Alerting Layer:** Lưu trữ chuỗi thời gian (time-series) và kích hoạt cảnh báo khẩn cấp.
 
+> **Ghi chú phiên bản (Post-Review Optimization):** Hệ thống đã được triển khai, kiểm chứng kết quả thực tế (ảnh minh họa ở mục Verification) và thực hiện Clean-up theo chuẩn FinOps. Phiên bản cập nhật này tối ưu hóa sơ đồ kiến trúc và mã nguồn hướng Production (chuyển Claude 3 Haiku + SQS Fan-out ở WS1, Stateful Cooldown ở WS2, Step Functions Polling + Partition Pruning ở WS3) nhằm khắc phục triệt để các nút thắt về timeout, chi phí và alert fatigue.
+
 ![Sơ đồ kiến trúc hệ thống](/aws-project/images/IoTSentinel/IoT-Sentinel-Diagram.png)
 
 ### Kiến trúc Hệ thống (Hot Path & Production Extension)

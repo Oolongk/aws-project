@@ -18,6 +18,8 @@ Hệ thống được thiết kế theo mô hình **Event-Driven Architecture** 
 2. **Orchestration & ETL Layer:** Điều phối toàn bộ workflow, khắc phục triệt để lỗi "Race Condition" giữa các dịch vụ, và gọi SQL Serverless để biến đổi dữ liệu sang định dạng chuẩn cho AI.
 3. **Storage & AI Layer:** Lưu trữ dữ liệu khổng lồ trên Data Lake và huấn luyện mô hình Trí tuệ Nhân tạo (Recommender System) với chiến lược quản trị chi phí khắt khe.
 
+> **Ghi chú phiên bản (Post-Review Optimization):** Hệ thống đã được triển khai, kiểm chứng kết quả thực tế (ảnh minh họa ở mục Verification) và thực hiện Clean-up theo chuẩn FinOps. Phiên bản cập nhật này tối ưu hóa sơ đồ kiến trúc và mã nguồn hướng Production (chuyển Claude 3 Haiku + SQS Fan-out ở WS1, Stateful Cooldown ở WS2, Step Functions Polling + Partition Pruning ở WS3) nhằm khắc phục triệt để các nút thắt về timeout, chi phí và alert fatigue.
+
 ![Sơ đồ kiến trúc hệ thống Clickstream](/aws-project/images/Clickstream/Clicksteam-Diagram.png?featherlight=false&width=90pc)
 
 ### Điểm nhấn công nghệ

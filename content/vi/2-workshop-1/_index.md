@@ -16,6 +16,8 @@ Trong dự án này, chúng ta xây dựng giải pháp Data Engineering toàn d
 3. **Lưu trữ Data Lake đa tầng (Multi-tier Storage):** Chuẩn hóa kiến trúc Bronze/Silver Layer trên Amazon S3 với kỹ thuật phân vùng Partitioning theo thời gian (`year/month/day`).
 4. **Phân tích & Trực quan hóa dữ liệu (Serverless BI & Analytics):** Khởi tạo Data Catalog bằng Amazon Athena và xây dựng Dashboard phân tích trực quan thời gian thực trên Amazon QuickSight.
 
+> **Ghi chú phiên bản (Post-Review Optimization):** Hệ thống đã được triển khai, kiểm chứng kết quả thực tế (ảnh minh họa bên dưới) và thực hiện Clean-up theo chuẩn FinOps. Phiên bản cập nhật này tối ưu hóa sơ đồ kiến trúc và mã nguồn hướng Production (chuyển Claude 3 Haiku + SQS Fan-out ở WS1, Stateful Cooldown ở WS2, Step Functions Polling + Partition Pruning ở WS3) nhằm khắc phục triệt để các nút thắt về timeout, chi phí và alert fatigue.
+
 ---
 
 ### Kết quả Trực quan hóa Hệ thống (Live Demo Dashboard)

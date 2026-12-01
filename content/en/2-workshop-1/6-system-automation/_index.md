@@ -71,6 +71,21 @@ The new data is already in S3, but QuickSight's SPICE cache needs to be "reminde
 
 ---
 
+### Actual Results (Demo & Verification)
+
+Before cleaning up AWS resources (Chapter 2.7), the end-to-end pipeline from YouTube API → SQS → Lambda → Bedrock AI → S3 Processed → Athena → QuickSight was executed live with the following verified outputs:
+
+1. **Partitioned AI Output Stored on Amazon S3 (`processed_data/year/month/day/`):**
+![S3 Processed Data](/aws-project/images/youtube/4-Xu-ly-AI/S3-Processed-Data.png?featherlight=false&width=90pc)
+
+2. **Amazon Athena Serverless SQL Query Output (`442 ms` runtime, `3.60 KB` scanned, `10` sample rows):**
+![Amazon Athena Query Results](/aws-project/images/youtube/4-Xu-ly-AI/Athena-Query-Results.png?featherlight=false&width=90pc)
+
+3. **Complete Amazon QuickSight BI Dashboard (26 real processed comments, Sentiment & Language Donut Charts, and Audit Table):**
+![Amazon QuickSight BI Dashboard](/aws-project/images/youtube/Quicksight-Dashboard-Full.png?featherlight=false&width=90pc)
+
+---
+
 ### Series Summary
 
 Congratulations on completing the **AWS Sentiment Sentinel** project!

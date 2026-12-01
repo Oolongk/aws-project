@@ -17,6 +17,8 @@ The system is designed following the **Event-Driven Architecture** model with 3 
 2.  **Processing & Buffering Layer:** Buffers the massive data stream and automatically processes logic to detect anomalies.
 3.  **Storage & Alerting Layer:** Stores time-series data and triggers emergency alerts.
 
+> **Version Note (Post-Review Optimization):** The system has been deployed, verified with real execution outputs (screenshots in the Verification section), and cleaned up following FinOps guidelines. This updated revision optimizes both architecture diagrams and production code (switching to Claude 3 Haiku + SQS Fan-out in WS1, Stateful Cooldown in WS2, and Step Functions Polling + Partition Pruning in WS3) to permanently eliminate timeout bottlenecks, excess costs, and alert fatigue.
+
 ![System Architecture Diagram](/aws-project/images/IoTSentinel/IoT-Sentinel-Diagram.png)
 
 ### System Architecture (Hot Path & Production Extension)

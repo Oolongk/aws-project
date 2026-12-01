@@ -72,6 +72,21 @@ Dữ liệu mới đã nằm trong S3, nhưng bộ nhớ đệm SPICE của Quic
 
 ---
 
+### Kết quả thực tế (Demo & Verification)
+
+Trước khi thực hiện dọn dẹp tài nguyên (Clean up ở Chương 2.7), toàn bộ luồng dữ liệu từ YouTube API → SQS → Lambda → Bedrock AI → S3 Processed → Athena → QuickSight đã được chạy thực tế và ghi nhận kết quả như sau:
+
+1. **Dữ liệu đã chuẩn hóa phân vùng trên Amazon S3 (`processed_data/year/month/day/`):**
+![S3 Processed Data](/aws-project/images/youtube/4-Xu-ly-AI/S3-Processed-Data.png?featherlight=false&width=90pc)
+
+2. **Kết quả truy vấn SQL Serverless trên Amazon Athena (`442 ms`, quét `3.60 KB`, `10` bản ghi mẫu):**
+![Kết quả truy vấn Amazon Athena](/aws-project/images/youtube/4-Xu-ly-AI/Athena-Query-Results.png?featherlight=false&width=90pc)
+
+3. **Bảng điều khiển BI hoàn chỉnh trên Amazon QuickSight (26 bình luận thực tế, biểu đồ Cảm xúc, Ngôn ngữ & Bảng đối soát):**
+![Amazon QuickSight BI Dashboard](/aws-project/images/youtube/Quicksight-Dashboard-Full.png?featherlight=false&width=90pc)
+
+---
+
 ### Tổng kết Series
 
 Chúc mừng bạn đã hoàn thành trọn vẹn dự án **AWS Sentiment Sentinel**! 
